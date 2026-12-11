@@ -33,27 +33,27 @@ Real application screenshots from versions 4.0.2 and 4.0.3, captured on Linux Mi
 
 ### Audio Converter
 
-![Audio Converter](docs/screenshots/converter.webp)
+![Audio Converter](converter.webp)
 
 ### Vinyl Music Studio
 
-![Vinyl Music Studio](docs/screenshots/library.webp)
+![Vinyl Music Studio](library.webp)
 
 ### Mini Player
 
-![Mini Player](docs/screenshots/mini-player.webp)
+![Mini Player](mini-player.webp)
 
 ### 10-band Equalizer
 
-![10-band Equalizer](docs/screenshots/equalizer.webp)
+![10-band Equalizer](equalizer.webp)
 
 ### Settings Center
 
-![Settings Center](docs/screenshots/settings.webp)
+![Settings Center](settings.webp)
 
 ### System Diagnostics
 
-![System Diagnostics](docs/screenshots/diagnostics.webp)
+![System Diagnostics](diagnostics.webp)
 
 ## Features
 
