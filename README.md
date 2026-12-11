@@ -1,162 +1,242 @@
-# 🎵 YT Audio Converter Pro - Ultimate YouTube to MP3 Downloader
+<div align="center">
 
-![Version](https://img.shields.io/badge/version-3.3.0-blue.svg)
-![Python](https://img.shields.io/badge/Python-3.10%2B-yellow.svg)
-![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Windows-lightgrey.svg)
-![License](https://img.shields.io/badge/license-Open%20Source-green.svg)
+<img src="app_icon.png" alt="SaturnNix Audio Studio logo" width="120">
 
-**YT Audio Converter Pro** is a powerful, open-source desktop application designed to download and convert YouTube videos into high-fidelity audio files. Unlike simple downloaders, this tool acts as a complete audio processing suite: it downloads playlists in parallel, normalizes volume to professional radio standards, removes non-music segments (SponsorBlock), and embeds high-quality metadata.
+# SaturnNix Audio Studio
 
-Built with **Python** and **CustomTkinter**, it offers a modern, dark-mode GUI that looks great on both Linux and Windows.
+**Convert. Organize. Listen.**
 
-![Logo](ytdown.png)
+Modern desktop audio conversion and playback suite.
 
----
+![Version](https://img.shields.io/badge/version-4.0.3-blue)
+![Edition](https://img.shields.io/badge/edition-Free-2563eb)
+![Linux](https://img.shields.io/badge/platform-Linux-FCC624?logo=linux&logoColor=black)
+![Windows](https://img.shields.io/badge/Windows-build%20support-0078D4?logo=windows)
+![FFmpeg](https://img.shields.io/badge/FFmpeg-audio-009639?logo=ffmpeg)
+![VLC](https://img.shields.io/badge/VLC-playback-FF8800?logo=vlcmediaplayer)
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
+![Languages](https://img.shields.io/badge/languages-14-5865F2)
 
-## 🌟 Why Choose YT Audio Converter Pro?
+[Screenshots](#screenshots) · [Features](#features) · [Installation](#installation) · [Languages](#supported-languages) · [Releases](https://github.com/Szaturnusz/YTDownMp3/releases) · [Report an issue](https://github.com/Szaturnusz/YTDownMp3/issues)
 
-This isn't just another downloader. It's built for audiophiles and power users who want a clean, organized, and high-quality music library.
+</div>
 
-### 🚀 Ultra-Fast Performance
-*   **Parallel Playlist Downloading:** Downloads up to **5 videos simultaneously**, drastically reducing wait times for large playlists.
-*   **Multi-threaded Acceleration:** Uses concurrent fragment downloading for individual videos to maximize your bandwidth.
+## About
 
-### 💿 Studio-Grade Audio Quality
-*   **Enforced High Fidelity:** Automatically converts all downloads to **320kbps MP3/AAC/OGG** and **44.1kHz** sample rate.
-*   **Crystal Clear Sound:** No upscaling, just the best possible audio stream extracted and processed.
+SaturnNix Audio Studio is the next generation of YTDownMp3, developed by **Szaturnusz** in Hungary. It combines audio conversion, online audio downloading, a searchable media library and a modern vinyl-inspired music player in a single desktop application.
 
-### 🔊 Professional Audio Normalization
-*   **EBU R128 Standard:** Normalizes all tracks to **-13 LUFS**, ensuring consistent volume across your entire library.
-*   **Dynamic Range Compression:** Intelligently balances quiet and loud parts (Loudness Range Target: 7.0).
-*   **True Peak Limiting:** Prevents clipping and distortion (-1.0 dBTP), so your music sounds perfect on any sound system.
+The Free Edition focuses on everyday audio workflows, a consistent interface and configurable resource usage.
 
-### ✂️ Smart Mode & AI Trim
-*   **Smart Mode (SponsorBlock):** Automatic editing detects and removes intros, outros, self-promotions, interaction reminders, and non-music sections.
-*   **AI Precision Trim (NEW):** Automatically detects the actual start and end of the song, removing silence and any extra noise or parts of other songs that might be at the end of the video.
-*   **Pure Music:** You get the song, and nothing else.
+## Screenshots
 
-### 🤖 AI Music Recognition (Shazam)
-*   **Auto-Identification:** Uses advanced AI (Shazam) to listen to the downloaded audio and identify the correct Artist, Title, and Album.
-*   **Metadata Correction:** Even if the YouTube video title is messy, the AI will fix the tags and rename the file correctly.
+Real application screenshots from versions 4.0.2 and 4.0.3, captured on Linux Mint.
 
-### 🖼️ Complete Metadata Management
-*   **Auto-Tagging:** Automatically fetches and embeds **Artist**, **Title**, and **Album Art**.
-*   **Cover Art:** High-resolution thumbnails are embedded directly into the audio file.
+### Audio Converter
 
-### 🌍 Global Language Support
-Automatically detects your system language. Supported localizations:
-🇬🇧 English | 🇭🇺 Hungarian | 🇩🇪 German | 🇷🇺 Russian | 🇸🇪 Swedish | 🇳🇴 Norwegian | 🇮🇹 Italian | 🇪🇸 Spanish | 🇫🇷 French | 🇸🇰 Slovak | 🇷🇴 Romanian | 🇭🇷 Croatian | 🇹🇷 Turkish | 🇬🇷 Greek
+![Audio Converter](docs/screenshots/converter.webp)
 
----
+### Vinyl Music Studio
 
-## 📥 Installation Guide
+![Vinyl Music Studio](docs/screenshots/library.webp)
 
-### 🐧 Linux (Debian / Ubuntu / Linux Mint)
+### Mini Player
 
-We provide a native `.deb` package for easy installation.
+![Mini Player](docs/screenshots/mini-player.webp)
 
-1.  **Download** the latest release: `ytdownmp3_3.3.0_amd64.deb`
-2.  **Install** via terminal:
-    ```bash
-    sudo dpkg -i ytdownmp3_3.3.0_amd64.deb
-    sudo apt-get install -f  # Fixes any missing dependencies (ffmpeg, python3)
-    ```
-3.  **Run:** Search for "YT Audio Converter Pro" in your application menu.
+### 10-band Equalizer
 
-### 🪟 Windows
+![10-band Equalizer](docs/screenshots/equalizer.webp)
 
-1.  **Prerequisites:**
-    *   Install [Python 3.10+](https://www.python.org/downloads/).
-    *   Install [FFmpeg](https://ffmpeg.org/download.html) and add it to your System PATH.
-2.  **Run:**
-    *   Double-click `run.bat` to automatically install dependencies and start the app.
-    *   *Or build your own executable (see below).*
+### Settings Center
 
----
+![Settings Center](docs/screenshots/settings.webp)
 
-## 🛠️ Developer & Build Instructions
+### System Diagnostics
 
-Want to contribute or build from source? Follow these steps.
+![System Diagnostics](docs/screenshots/diagnostics.webp)
 
-### 1. Environment Setup
+## Features
 
-```bash
-# Clone the repository
-git clone https://github.com/szaturnusz/YTDownMP3.git
-cd YTDownMP3
+### Audio converter
 
-# Create a virtual environment
-python3 -m venv .venv
+- Convert local audio files or download supported online audio using yt-dlp.
+- Seven output formats, with separate AAC and M4A options.
+- Optional volume normalization and silence trimming at the beginning and end of recordings.
+- Optional SponsorBlock segment removal and online music recognition.
+- Metadata and embedded artwork handling, where supported.
+- Processing queue, progress information, cancellation and configurable output directory.
+- Configurable FFmpeg threads and download fragments.
+- Existing output files are not silently overwritten.
 
-# Activate the environment
-# Linux/macOS:
-source .venv/bin/activate
-# Windows:
-.venv\Scripts\activate
+### Media library and player
 
-# Install dependencies
-pip3 install -r requirements.txt
-```
+- Search by title, artist or album.
+- Display embedded artwork and track information.
+- Animated vinyl record with album artwork.
+- Audio-driven spectrum visualization.
+- Playback controls, seeking, volume, repeat and shuffle.
+- Scrollable track list and a dedicated playback area.
 
-### 2. Building the Packages
+### Mini Player
 
-#### 📦 Linux (.deb Package)
-This script uses PyInstaller to create a single-file binary and then wraps it into a Debian package structure.
+- Compact vinyl-inspired playback interface.
+- Continue playback after closing the main window, when selected.
+- Minimize using the desktop window controls.
+- Reopen the main window without starting a separate playback session.
 
-```bash
-chmod +x build_linux.py
-python3 build_linux.py
-```
-The output `.deb` file will be in the `dist/` folder.
+### Equalizer
 
-#### 🪟 Windows (.exe)
-```cmd
-build_windows.bat
-```
-The output `.exe` file will be in the `dist/` folder.
+- Ten-band playback equalizer.
+- Flat, Bass, Rock, Electronic and Vocal presets.
+- Adjustable preamplification and automatic headroom compensation.
+- Playback-only processing: original audio files remain unchanged.
 
----
+### Settings and diagnostics
 
-## 👨‍💻 Developer
+- Light, dark and system appearance modes.
+- Modern file and folder selection.
+- General settings, privacy information and About section.
+- CPU and memory monitoring; temperature information where sensors are available.
+- Dependency and version information.
+- Manual yt-dlp update and GitHub release checking.
 
-**Pásztor Imre , Hungary**
+## Supported audio formats
 
----
+| Format | Extension | Description |
+| --- | --- | --- |
+| MP3 | `.mp3` | Widely compatible lossy audio |
+| AAC | `.aac` | AAC audio in an ADTS stream |
+| M4A | `.m4a` | AAC audio in an MPEG-4 container |
+| OGG | `.ogg` | Vorbis audio |
+| OPUS | `.opus` | Efficient Opus audio |
+| FLAC | `.flac` | Lossless compressed audio |
+| WAV | `.wav` | Uncompressed PCM audio |
 
-## 📜 License
+Artwork and metadata compatibility depends on the format and the external player. In particular, raw AAC and WAV tags may not be recognized by every application. Converting lossy audio to FLAC or WAV does not restore lost audio quality.
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+## Installation
+
+### Linux — Debian package (recommended)
+
+Designed for Linux Mint and compatible Debian/Ubuntu-based desktop systems.
+
+1. Download the package from [GitHub Releases](https://github.com/Szaturnusz/YTDownMp3/releases), once published, or extract it from the supplied source archive.
+2. Open a terminal in the directory containing the DEB file.
+3. Install and launch:
 
 ```bash
-python3 build_linux.py
+sudo apt install ./saturnix-audio_4.0.3_all.deb
+saturnix-audio
 ```
-*   **Output:** `ytdownmp3_2.0.0_amd64.deb` (in the project root)
 
-#### 📦 Windows (.exe Executable)
-This script creates a standalone `.exe` file.
+If installing from the extracted source directory, use `./dist/saturnix-audio_4.0.3_all.deb` instead. The application is also available from the desktop application menu.
 
-```cmd
-build_windows.bat
+Internet access is required on first launch to install Python dependencies into a user-owned virtual environment. Run the application as a regular user, not as root. The package replaces the legacy `ytdownmp3` package while retaining its user configuration directory.
+
+### Linux — run from source
+
+```bash
+git clone https://github.com/Szaturnusz/YTDownMp3.git
+cd YTDownMp3
+bash install-linux.sh
+bash run.sh
 ```
-*   **Output:** `dist/ytdownmp3.exe`
+
+Run these commands from the directory containing `main.py` and the installation scripts. If the repository contains an enclosing `Saturnix-Audio-Studio` directory, enter it first.
+
+### Build a Linux DEB package
+
+```bash
+bash build_linux.sh
+sudo apt install ./dist/saturnix-audio_4.0.3_all.deb
+```
+
+### Windows — source and portable build
+
+Windows build scripts are included. Install Python, FFmpeg (available on PATH) and VLC with matching Python architecture. Run `run.bat` to start from source or `build_windows.bat` to create a portable PyInstaller build in `dist/SaturnNix/`.
+
+Windows runtime compatibility has not been fully validated for this release. The Linux DEB is the primary distribution package.
+
+## Supported languages
+
+| Language | Native name | Code |
+| --- | --- | --- |
+| Hungarian | Magyar | `hu` |
+| English | English | `en` |
+| German | Deutsch | `de` |
+| French | Français | `fr` |
+| Spanish | Español | `es` |
+| Italian | Italiano | `it` |
+| Russian | Русский | `ru` |
+| Swedish | Svenska | `sv` |
+| Norwegian | Norsk | `no` |
+| Slovak | Slovenčina | `sk` |
+| Romanian | Română | `ro` |
+| Croatian | Hrvatski | `hr` |
+| Turkish | Türkçe | `tr` |
+| Greek | Ελληνικά | `el` |
+
+Version 4.0.2 expands translations for settings, privacy, diagnostics and converter descriptions. Some untranslated strings and third-party messages may still appear in English or Hungarian. Version 4.0.3 adds native settings header descriptions in all 14 languages and initializes localized widgets explicitly. Translation feedback is welcome.
+
+## Technology
+
+| Component | Technology |
+| --- | --- |
+| Application | Python |
+| Desktop interface | CustomTkinter / Tkinter |
+| Audio conversion | FFmpeg / FFprobe |
+| Online downloads | yt-dlp |
+| Playback | VLC / python-vlc |
+| Metadata | Mutagen |
+| Music recognition | ShazamIO |
+| Artwork | Pillow |
+| Spectrum processing | NumPy |
+| System monitoring | psutil |
+| Packaging | DEB / PyInstaller |
+
+## Development and testing
+
+The source is modular: `main.py` contains the main interface, `engine.py` handles conversion and downloading, `player.py` handles playback, `mini_player.py` provides the compact player, `visualizer.py` handles spectrum processing and `localization.py` contains translations.
+
+After installing the dependencies, run the automated test suite:
+
+```bash
+.venv/bin/python -m unittest discover -v
+```
+
+Desktop rendering, audio device behavior, online services and every language still require runtime validation on target systems.
+
+## Privacy and responsible use
+
+Local conversion and playback can operate without online recognition. Optional online recognition sends audio data to an external service. Downloads, online artwork, SponsorBlock and update checks may contact external services. Use these features only when appropriate.
+
+Download or convert content only when you have the necessary rights or permission, and comply with applicable laws and service terms. SaturnNix Audio Studio does not grant rights to third-party content.
+
+## Release information
+
+**4.0.3 — Free Edition**
+
+- Expanded multilingual interface coverage.
+- Translated additional settings, privacy and diagnostic descriptions.
+- Retained the redesigned converter, vinyl player, Mini Player and equalizer.
+- Linux DEB packaging with stable version numbering.
+
+See [GitHub Releases](https://github.com/Szaturnusz/YTDownMp3/releases) for published builds and future updates.
+
+## Feedback and support
+
+Report bugs or request features through [GitHub Issues](https://github.com/Szaturnusz/YTDownMp3/issues). Include the application version, operating system, affected audio format, reproduction steps and relevant error messages. Remove private information from logs before sharing.
+
+## License
+
+Free Edition describes the product edition, not an open-source license. Refer to the repository's license terms, if provided. Third-party components remain subject to their respective licenses.
 
 ---
 
-## 🔧 Tech Stack
+<div align="center">
 
-*   **Language:** Python 3.12
-*   **GUI:** [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter) (Modern UI)
-*   **Core Engine:** [yt-dlp](https://github.com/yt-dlp/yt-dlp) (YouTube downloading)
-*   **Audio Processing:** [ffmpeg-normalize](https://github.com/slhck/ffmpeg-normalize) & [FFmpeg](https://ffmpeg.org/)
-*   **Packaging:** PyInstaller, dpkg-deb
+**SaturnNix Audio Studio — Developed by Szaturnusz**
 
----
+Made in Hungary · Free Edition · 4.0.3
 
-## 📝 License
-
-This project is open-source software. Feel free to fork, modify, and distribute.
-
-**Created by:** Pásztor Imre
-**Current Version:** 3.3.0
-
-
+</div>

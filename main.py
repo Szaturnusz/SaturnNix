@@ -1,680 +1,637 @@
-#!/usr/bin/env python3
-import os
-import sys
-import threading
-import concurrent.futures
-import subprocess
-import platform
-import asyncio
-import aiohttp
-from shazamio import Shazam
-from mutagen.mp3 import MP3
-from mutagen.id3 import ID3, APIC, TIT2, TPE1, TALB, error as id3_error
-from mutagen.oggvorbis import OggVorbis
 import customtkinter as ctk
-from tkinter import filedialog
-from PIL import Image, ImageTk
-import yt_dlp
-from ffmpeg_normalize import FFmpegNormalize
-from localization import TRANSLATIONS, get_system_language
-from smart_audio import SmartAudioHandler
+import tkinter.filedialog as fd
+import tkinter as tk
+from tkinter import messagebox
+import threading, queue, pathlib, sqlite3, time, os, sys, subprocess
+import psutil
+from player import Player
+from studio_assets import Assets
+from localization import LANGUAGES, translate
+from settings import load, save
+from engine import convert, download, FORMATS
+class AdaptivePanel(ctk.CTkFrame):
+    """One canvas per page; no global wheel bindings from CTkScrollableFrame."""
+    def __init__(self, master, **kwargs):
+        super().__init__(master, corner_radius=0, **kwargs)
+        self.canvas=tk.Canvas(self, highlightthickness=0, bd=0, yscrollincrement=8,bg="#101522" if ctk.get_appearance_mode()=="Dark" else "#f4f6fb")
+        self.canvas.pack(side='left',fill='both',expand=True)
+        self.bar=ctk.CTkScrollbar(self,command=self.canvas.yview)
+        self.content=ctk.CTkFrame(self.canvas,corner_radius=0,fg_color=('#f4f6fb','#101522'))
+        self.window=self.canvas.create_window(0,0,anchor='nw',window=self.content)
+        self.canvas.configure(yscrollcommand=self.bar.set)
+        self.content.bind('<Configure>',self.sync,add='+')
+        self.canvas.bind('<Configure>',self.sync,add='+')
+        self.overflow=False
+        self.sync()
+    def sync(self,event=None):
+        width=max(1,self.canvas.winfo_width())
+        self.canvas.itemconfigure(self.window,width=width)
+        height=self.content.winfo_reqheight()
+        self.canvas.configure(scrollregion=(0,0,width,height),bg='#101522' if ctk.get_appearance_mode()=='Dark' else '#f4f6fb')
+        self.overflow=height>self.canvas.winfo_height()+1
+        if self.overflow:
+            if not self.bar.winfo_manager(): self.bar.pack(side='right',fill='y',before=self.canvas)
+        else:
+            self.bar.pack_forget(); self.canvas.yview_moveto(0)
 
-# Megjelenés beállítása
-ctk.set_appearance_mode("Dark")  # Sötét mód a pro hatásért
-ctk.set_default_color_theme("dark-blue")
+class LibraryPanel(ctk.CTkFrame):
+    """Fixed page chrome; only the nested track list scrolls."""
+    def __init__(self, master, **kwargs):
+        super().__init__(master, corner_radius=0, **kwargs)
+        self.content=self
+        self.track_list=None
+    def sync(self,event=None):
+        if self.track_list is not None: self.track_list.sync()
 
-def resource_path(relative_path):
-    """ Get absolute path to resource, works for dev and for PyInstaller """
-    try:
-        # PyInstaller creates a temp folder and stores path in _MEIPASS
-        base_path = sys._MEIPASS
-    except Exception:
-        base_path = os.path.abspath(".")
-
-    return os.path.join(base_path, relative_path)
-
-class YouTubeConverterApp(ctk.CTk):
+class App(ctk.CTk):
     def __init__(self):
-        super().__init__()
-        
-        # Nyelv beállítása
-        self.lang_code = get_system_language()
-        # Ha nincs a listában, angol az alapértelmezett
-        self.t = TRANSLATIONS.get(self.lang_code, TRANSLATIONS["en"])
-
-        # Ablak beállításai
-        self.title(self.t["title"])
-        self.geometry("900x700")
-        
-        # Icon beállítása
+        super().__init__(className="SaturnNix"); self._set_app_icon(); self.assets=Assets(); self.track_rows={}; self.title('SaturnNix Audio Studio 4.0.3'); self.geometry('1180x800'); self.minsize(780,740); ctk.set_default_color_theme('blue'); self.localized_widgets=[]; self.draft={}; self.nav={}; self.eq_values=[0.0]*10; self.eq_preamp=0; self.eq_enabled=True; self.eq_safe=True; self.eq_pending=None; self.volume_value=100; self.current_page=None; self.logs=[]; self.pages={}; self.folder_labels=[]
+        self.player=None; self.selected=None; self.playing_path=None; self.track_paths=[]; self.repeat_track=False; self.shuffle_tracks=False; self.metadata_cache={}; self.seek_drag=False; self.protocol('WM_DELETE_WINDOW',self.close_app); self.events=queue.Queue(); self.cancel=threading.Event(); self.shutdown=threading.Event(); self.jobs=queue.Queue(maxsize=100); self.progress_state=(0.0, "Készen áll"); self.folder=str(pathlib.Path.home()/'Downloads'/'YT_Music'); self.local=None
+        data=pathlib.Path.home()/'.ytdownmp3'; data.mkdir(exist_ok=True); self.config_path=data/'settings.json'; self.config=load(self.config_path); self.folder=self.config['folder']; ctk.set_appearance_mode(self.config['theme']); self.db=sqlite3.connect(data/'history.db'); self.db.execute('CREATE TABLE IF NOT EXISTS history (created TEXT, path TEXT)'); self.db.commit()
+        self.configure(fg_color=('#eef2f7','#101522')); self.grid_columnconfigure(1,weight=1); self.grid_rowconfigure(0,weight=1)
+        side=ctk.CTkFrame(self,width=220,corner_radius=0,fg_color=('#e2e8f0','#171e2e')); side.grid(row=0,column=0,sticky='ns',padx=8,pady=8)
+        from PIL import Image
+        self.brand_icon=ctk.CTkImage(Image.open(pathlib.Path(__file__).with_name('app_icon.png')),size=(64,64))
+        ctk.CTkLabel(side,text='',image=self.brand_icon).pack(pady=(18,0))
+        ctk.CTkLabel(side,text='SaturnNix',font=('Arial',24,'bold')).pack(pady=(8,2)); ctk.CTkLabel(side,text='AUDIO STUDIO  /  4.0',text_color=('#475569','#94a3b8')).pack(pady=(0,24))
+        for label,fn in [('Konvertáló',self.show_converter),('Médiakönyvtár',self.history),('Equalizer',self.equalizer),('Beállítások',self.settings_page),('Diagnosztika',self.diagnostics)]: self.nav[label]=self.localized(ctk.CTkButton(side,text=self.tr(label),image=self.assets.icon({'Konvertáló':'download','Médiakönyvtár':'library','Equalizer':'equalizer','Könyvtáreszközök':'tools','Beállítások':'settings','Diagnosztika':'diagnostics'}[label]),compound='left',font=('Arial',14),command=lambda f=fn,k=label:self.navigate(k,f),anchor='w',height=40,width=190,fg_color='transparent',text_color=('#172033','#e2e8f0'),hover_color=('#cbd5e1','#334155')), 'text', label); self.nav[label].pack(padx=12,pady=3)
+        self.stats=ctk.CTkLabel(side,text=''); self.stats.pack(side='bottom',pady=20)
+        self.page_host=ctk.CTkFrame(self,corner_radius=0,fg_color=('#f4f6fb','#101522')); self.page_host.grid(row=0,column=1,sticky='nsew',padx=12,pady=12); self.page_host.grid_rowconfigure(0,weight=1); self.page_host.grid_columnconfigure(0,weight=1); self.bind_all('<MouseWheel>',self.scroll_page); self.bind_all('<Button-4>',self.scroll_page); self.bind_all('<Button-5>',self.scroll_page); self.navigate('Konvertáló',self.show_converter); self.after(200,self.poll); self.worker=threading.Thread(target=self.work,daemon=True); self.worker.start(); self.after_idle(self.restore_settings_session)
+    def restore_settings_session(self):
+        path=self.config.get('last_track','')
+        if self.config['restore_session'] and path and pathlib.Path(path).is_file():
+            self.navigate('Médiakönyvtár',self.history); self.select_track(path)
+        if self.config['mini_start']:
+            self.navigate('Médiakönyvtár',self.history); self.mini_player()
+    def _set_app_icon(self):
         try:
-            icon_path = resource_path("ytdown.png")
-            if os.path.exists(icon_path):
-                img = Image.open(icon_path)
-                photo = ImageTk.PhotoImage(img)
-                self.wm_iconphoto(True, photo)
-        except Exception as e:
-            print(f"Warning: Could not load icon: {e}")
-
-        # Bezárás esemény kezelése
-        self.protocol("WM_DELETE_WINDOW", self.on_closing)
-
-        self.grid_columnconfigure(0, weight=1)
-        self.grid_rowconfigure(0, weight=1)
-
-        # Fő keret (Kártya stílus)
-        self.main_frame = ctk.CTkFrame(self, corner_radius=15)
-        self.main_frame.grid(row=0, column=0, padx=20, pady=20, sticky="nsew")
-        self.main_frame.grid_columnconfigure(0, weight=1)
-        self.main_frame.grid_rowconfigure(7, weight=1) # A log mező nyúljon meg (most már a 7. sorban van)
-
-        # Fejléc
-        self.header_frame = ctk.CTkFrame(self.main_frame, fg_color="transparent")
-        self.header_frame.grid(row=0, column=0, padx=20, pady=(20, 10), sticky="ew")
-        
-        # Bal oldali szövegdoboz (Cím + Alcím egymás alatt)
-        self.title_container = ctk.CTkFrame(self.header_frame, fg_color="transparent")
-        self.title_container.pack(side="left")
-
-        self.label_title = ctk.CTkLabel(self.title_container, text=self.t["title"], font=ctk.CTkFont(family="Roboto", size=28, weight="bold"))
-        self.label_title.pack(anchor="w")
-        
-        self.label_subtitle = ctk.CTkLabel(self.title_container, text=self.t["subtitle"], font=ctk.CTkFont(family="Roboto", size=14), text_color="gray")
-        self.label_subtitle.pack(anchor="w")
-
-        # Jobb oldali gomb
-        self.btn_update = ctk.CTkButton(self.header_frame, text=self.t["update_btn"], width=100, height=25, fg_color="gray30", command=self.update_engine)
-        self.btn_update.pack(side="right", pady=5)
-
-        # Input Szekció (Külön keretben)
-        self.input_frame = ctk.CTkFrame(self.main_frame, fg_color=("gray90", "gray16"), corner_radius=10)
-        self.input_frame.grid(row=1, column=0, padx=30, pady=15, sticky="ew")
-        self.input_frame.grid_columnconfigure(0, weight=1)
-
-        self.entry_url = ctk.CTkEntry(self.input_frame, placeholder_text=self.t["url_placeholder"], height=40, border_width=0, fg_color="transparent")
-        self.entry_url.grid(row=0, column=0, padx=15, pady=10, sticky="ew")
-
-        self.btn_paste = ctk.CTkButton(self.input_frame, text=self.t["paste_btn"], width=80, height=30, fg_color="gray25", hover_color="gray30", command=self.paste_from_clipboard)
-        self.btn_paste.grid(row=0, column=1, padx=10, pady=10)
-
-        # Beállítások Szekció (Formátum + Mappa)
-        self.settings_frame = ctk.CTkFrame(self.main_frame, fg_color="transparent")
-        self.settings_frame.grid(row=2, column=0, padx=30, pady=5, sticky="ew")
-        
-        # Bal oldal: Formátum
-        self.label_format = ctk.CTkLabel(self.settings_frame, text=self.t["format_label"], font=ctk.CTkFont(weight="bold"))
-        self.label_format.pack(side="left", padx=(0, 10))
-        
-        self.option_format = ctk.CTkSegmentedButton(self.settings_frame, values=["MP3", "OGG", "AAC"])
-        self.option_format.pack(side="left")
-        self.option_format.set("MP3")
-
-        # Jobb oldal: Mappa
-        self.btn_browse = ctk.CTkButton(self.settings_frame, text=self.t["save_to_btn"], width=100, height=30, fg_color="gray30", command=self.browse_folder)
-        self.btn_browse.pack(side="right", padx=(10, 0))
-
-        self.label_folder = ctk.CTkLabel(self.settings_frame, text="downloads/", text_color="gray")
-        self.label_folder.pack(side="right")
-
-        # Minőség választó (ÚJ)
-        self.quality_frame = ctk.CTkFrame(self.main_frame, fg_color="transparent")
-        self.quality_frame.grid(row=3, column=0, padx=30, pady=5, sticky="ew")
-
-        self.label_quality = ctk.CTkLabel(self.quality_frame, text=self.t["quality_label"], font=ctk.CTkFont(weight="bold"))
-        self.label_quality.pack(side="left", padx=(0, 10))
-
-        # Csak CD minőség engedélyezése
-        self.option_quality = ctk.CTkOptionMenu(self.quality_frame, values=["320 kbps (CD Quality)"], width=180)
-        self.option_quality.pack(side="left")
-        self.option_quality.set("320 kbps (CD Quality)")
-
-        # Smart Mode (ÚJ)
-        self.switch_smart = ctk.CTkSwitch(self.quality_frame, text=self.t["smart_mode"], onvalue=True, offvalue=False)
-        self.switch_smart.pack(side="right", padx=(10, 0))
-        self.switch_smart.select() # Alapból bekapcsolva
-
-        # AI Mode (ÚJ)
-        self.switch_ai = ctk.CTkSwitch(self.quality_frame, text=self.t.get("ai_mode", "AI Mode"), onvalue=True, offvalue=False)
-        self.switch_ai.pack(side="right", padx=(10, 0))
-        self.switch_ai.select()
-
-        # AI Trim (ÚJ)
-        self.switch_trim = ctk.CTkSwitch(self.quality_frame, text=self.t.get("ai_trim", "AI Trim"), onvalue=True, offvalue=False)
-        self.switch_trim.pack(side="right", padx=(10, 0))
-        self.switch_trim.select()
-
-        # Cookies Mode (ÚJ)
-        self.cookies_frame = ctk.CTkFrame(self.main_frame, fg_color="transparent")
-        self.cookies_frame.grid(row=4, column=0, padx=30, pady=5, sticky="ew")
-        
-        self.switch_cookies = ctk.CTkSwitch(self.cookies_frame, text=self.t.get("use_cookies", "Use Cookies"), onvalue=True, offvalue=False, command=self.toggle_browser_select)
-        self.switch_cookies.pack(side="left")
-        
-        self.option_browser = ctk.CTkOptionMenu(self.cookies_frame, values=["chrome", "firefox", "brave", "edge", "opera", "chromium"], width=100)
-        self.option_browser.pack(side="left", padx=(10, 0))
-        self.option_browser.set("chrome")
-        self.option_browser.configure(state="disabled")
-
-        # Akció Gomb
-        self.btn_download = ctk.CTkButton(self.main_frame, text=self.t["download_btn"], height=50, font=ctk.CTkFont(size=16, weight="bold"), corner_radius=25, command=self.start_download_thread)
-        self.btn_download.grid(row=5, column=0, padx=30, pady=20, sticky="ew")
-
-        # Progress Bar (ÚJ)
-        self.progressbar = ctk.CTkProgressBar(self.main_frame, height=15)
-        self.progressbar.grid(row=6, column=0, padx=30, pady=(0, 10), sticky="ew")
-        self.progressbar.set(0)
-
-        # Log / Státusz Szekció
-        self.log_frame = ctk.CTkFrame(self.main_frame, fg_color=("gray95", "black"), corner_radius=10)
-        self.log_frame.grid(row=7, column=0, padx=30, pady=(0, 30), sticky="nsew")
-        self.log_frame.grid_columnconfigure(0, weight=1)
-        self.log_frame.grid_rowconfigure(0, weight=1)
-
-        self.textbox_log = ctk.CTkTextbox(self.log_frame, font=ctk.CTkFont(family="Consolas", size=12), fg_color="transparent", text_color="green")
-        self.textbox_log.grid(row=0, column=0, padx=10, pady=10, sticky="nsew")
-        self.textbox_log.configure(state="disabled")
-
-        # Mappa megnyitása gomb (Log kereten belül jobb alulra vagy mellé)
-        self.btn_open_folder = ctk.CTkButton(self.log_frame, text=self.t["open_folder_btn"], width=100, height=25, fg_color="gray20", command=self.open_download_folder)
-        self.btn_open_folder.grid(row=1, column=0, padx=10, pady=(0, 10), sticky="e")
-
-        # Footer (Verzió és Fejlesztő)
-        self.footer_label = ctk.CTkLabel(self.log_frame, text="v3.3.0 | Developed by Pásztor Imre , Hungary", font=ctk.CTkFont(size=10), text_color="gray50")
-        self.footer_label.grid(row=1, column=0, padx=10, pady=(0, 10), sticky="w")
-
-        self.download_folder = self.get_default_download_folder()
-        if not os.path.exists(self.download_folder):
-            os.makedirs(self.download_folder)
-            
-        # Frissítjük a címkét az alapértelmezett mappával
-        display_name = os.path.basename(self.download_folder)
-        self.label_folder.configure(text=f".../{display_name}")
-
-    def toggle_browser_select(self):
-        if self.switch_cookies.get():
-            self.option_browser.configure(state="normal")
-        else:
-            self.option_browser.configure(state="disabled")
-
-    def get_default_download_folder(self):
-        home = os.path.expanduser("~")
-        # Próbáljuk meg a magyar "Letöltések" mappát
-        hungarian_downloads = os.path.join(home, "Letöltések")
-        if os.path.exists(hungarian_downloads):
-            return os.path.join(hungarian_downloads, "YT_Music")
-        
-        # Ha nincs, akkor a szabványos "Downloads"
-        standard_downloads = os.path.join(home, "Downloads")
-        return os.path.join(standard_downloads, "YT_Music")
-
-    def open_download_folder(self):
-        path = self.download_folder
-        if not os.path.exists(path):
-            try:
-                os.makedirs(path)
-            except:
-                self.log(self.t["folder_create_error"])
+            from PIL import Image, ImageTk
+            self.app_icon = ImageTk.PhotoImage(Image.open(pathlib.Path(__file__).with_name("app_icon.png")), master=self)
+            self.iconphoto(True, self.app_icon)
+            self.after(350, lambda: self.iconphoto(True, self.app_icon))
+        except Exception as exc:
+            print("Application icon:", exc)
+    def scroll_page(self,event):
+        widget=self.winfo_containing(event.x_root,event.y_root)
+        viewport=self.viewport.track_list if isinstance(self.viewport,LibraryPanel) else self.viewport
+        if viewport is None: return
+        canvas=viewport.canvas
+        while widget is not None:
+            if isinstance(widget,tk.Text):
                 return
-
-        try:
-            if platform.system() == "Windows":
-                os.startfile(path)
-            elif platform.system() == "Darwin":
-                subprocess.Popen(["open", path])
-            else:
-                # Linux: xdg-open csendes módban, hogy ne spammelje a terminált
-                subprocess.Popen(["xdg-open", path], stderr=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
-        except Exception as e:
-            self.log(self.t["folder_open_error"].format(e))
-
-    def update_engine(self):
-        self.log(self.t["update_start"])
-        def run_update():
-            try:
-                subprocess.check_call([sys.executable, "-m", "pip", "install", "--upgrade", "yt-dlp"])
-                self.log(self.t["update_success"])
-            except Exception as e:
-                self.log(self.t["update_error"].format(e))
-        
-        threading.Thread(target=run_update, daemon=True).start()
-
-    def browse_folder(self):
-        folder = filedialog.askdirectory()
-        if folder:
-            self.download_folder = folder
-            # Rövidített megjelenítés
-            display_name = os.path.basename(folder)
-            if not display_name: display_name = folder 
-            self.label_folder.configure(text=f".../{display_name}")
-            self.log(self.t["save_location"].format(folder))
-
-    def paste_from_clipboard(self):
-        try:
-            # Próbáljuk meg a vágólap tartalmát beilleszteni
-            content = self.clipboard_get()
-            self.entry_url.delete(0, "end")
-            self.entry_url.insert(0, content)
-        except Exception as e:
-            self.log(self.t["paste_error"].format(e))
-
-
-    def log(self, message):
-        self.after(0, self._log_impl, message)
-
-    def _log_impl(self, message):
-        self.textbox_log.configure(state="normal")
-        self.textbox_log.insert("end", message + "\n")
-        self.textbox_log.see("end")
-        self.textbox_log.configure(state="disabled")
-
-    def progress_hook(self, d):
-        if d['status'] == 'downloading':
-            try:
-                p = d.get('_percent_str', '0%').replace('%','')
-                val = float(p) / 100
-                self.after(0, self.progressbar.set, val)
-            except:
-                pass
-        elif d['status'] == 'finished':
-            self.after(0, self.progressbar.set, 1)
-            self.log(self.t["download_ready"])
-
-    def start_download_thread(self):
-        url = self.entry_url.get().strip()
-        fmt = self.option_format.get().lower()
-        quality = self.option_quality.get().split()[0] # "320", "192", "128"
-        smart_mode = self.switch_smart.get()
-        ai_mode = self.switch_ai.get()
-        trim_mode = self.switch_trim.get()
-        use_cookies = self.switch_cookies.get()
-        browser = self.option_browser.get()
-        
-        if not url:
-            self.log(self.t["error_no_link"])
+            if widget is viewport.content or widget is canvas:
+                delta=-1 if getattr(event,'num',0)==4 else 1 if getattr(event,'num',0)==5 else -1 if event.delta>0 else 1
+                if viewport.overflow: canvas.yview_scroll(delta*2,'units')
+                return 'break'
+            widget=getattr(widget,'master',None)
+    def localized(self,widget,option,key):
+        widget.configure(**{option:self.tr(key)})
+        self.localized_widgets.append((widget,option,key))
+        return widget
+    def tr(self,key): return translate(self.config['language'],key)
+    def set_language(self,name):
+        self.config['language']=next(k for k,v in LANGUAGES.items() if v==name); save(self.config_path,self.config)
+        for widget, option, key in self.localized_widgets:
+            if widget.winfo_exists() and not (widget is getattr(self,'track_label',None) and getattr(self,'selected',None)): widget.configure(**{option:self.tr(key)})
+        self.localized_widgets = [(w,o,k) for w,o,k in self.localized_widgets if w.winfo_exists()]
+        if hasattr(self,'refresh_formats'): self.refresh_formats(); self.job_signature=None
+        for page in self.pages.values(): page.sync()
+        if hasattr(self,'progress_label'): self.progress_label.configure(text=self.tr(self.progress_state[1]))
+    def theme(self):
+        self.config['theme']='Light' if ctk.get_appearance_mode()=='Dark' else 'Dark'; ctk.set_appearance_mode(self.config['theme']); save(self.config_path,self.config)
+    def settings_page(self):
+        from settings_center import SettingsCenter
+        self.settings_center=SettingsCenter(self)
+    def set_theme(self,value):
+        self.config['theme']=value; ctk.set_appearance_mode(value); [page.sync() for page in self.pages.values()]; save(self.config_path,self.config)
+    def diagnostics(self):
+        from control_center import ControlCenter
+        self.control_center=ControlCenter(self)
+    def set_limit(self,key,value):
+        self.config[key]=int(value); save(self.config_path,self.config)
+    def clear(self):
+        # Pages are built once; navigation does not destroy widgets.
+        pass
+    def navigate(self,key,fn):
+        if key==self.current_page: return
+        for k,button in self.nav.items(): button.configure(fg_color=('#bfdbfe','#334b83') if k==key else 'transparent')
+        self.current_page=key
+        if key not in self.pages:
+            page=(LibraryPanel if key=='Médiakönyvtár' else AdaptivePanel)(self.page_host,fg_color=('#f4f6fb','#101522'))
+            self.pages[key]=page
+            self.viewport=page; self.panel=page.content
+            fn()
+            page.grid(row=0,column=0,sticky='nsew')
+        self.viewport=self.pages[key]; self.panel=self.viewport.content
+        self.viewport.tkraise()
+        self.after_idle(self.viewport.sync)
+        if key=='Equalizer': self.viewport.canvas.yview_moveto(0)
+    def section(self,title,subtitle=''):
+        self.localized(ctk.CTkLabel(self.panel,text=self.tr(title),font=('Arial',30,'bold')), 'text', title).pack(anchor='w',padx=16,pady=(18,2))
+        if subtitle: self.localized(ctk.CTkLabel(self.panel,text=self.tr(subtitle),text_color=('#475569','#94a3b8'),wraplength=550,justify='left'), 'text', subtitle).pack(anchor='w',padx=16,pady=(0,12))
+    def card(self):
+        frame=ctk.CTkFrame(self.panel,corner_radius=16,fg_color=('#ffffff','#1d2638'),border_width=1,border_color=('#dce3ee','#303d53')); frame.pack(fill='x',padx=16,pady=8); return frame
+    def clipboard_menu(self,entry):
+        entry=getattr(entry,"_entry",entry)
+        menu=tk.Menu(self,tearoff=False)
+        for label,event in [('Kivágás','<<Cut>>'),('Másolás','<<Copy>>'),('Beillesztés','<<Paste>>')]:
+            menu.add_command(label=self.tr(label),command=lambda e=event:entry.event_generate(e))
+        def select_all():
+            entry.select_range(0,'end'); entry.icursor('end')
+        menu.add_command(label=self.tr('Összes kijelölése'),command=select_all)
+        def popup(event):
+            for i,key in enumerate(("Kivágás","Másolás","Beillesztés","Összes kijelölése")): menu.entryconfigure(i,label=self.tr(key))
+            entry.focus_set()
+            try: menu.tk_popup(event.x_root,event.y_root)
+            finally: menu.grab_release()
+            return 'break'
+        entry.bind('<Button-3>',popup); entry.bind('<Control-a>',lambda e:(select_all(),'break')[1])
+    def paste_url(self):
+        try: value=self.clipboard_get()
+        except tk.TclError: return
+        self.url.delete(0,'end'); self.url.insert(0,value.strip()); self.url.focus_set()
+    def show_converter(self):
+        self.clear()
+        header=ctk.CTkFrame(self.panel,fg_color='transparent'); header.pack(fill='x',padx=16,pady=14)
+        ctk.CTkLabel(header,text='',image=self.assets.icon('equalizer',36),fg_color=('#dce6fa','#263b65'),corner_radius=10,width=56,height=56).pack(side='left',padx=(0,12))
+        titles=ctk.CTkFrame(header,fg_color='transparent'); titles.pack(side='left',fill='x',expand=True)
+        self.localized(ctk.CTkLabel(titles,text=self.tr('Hangkonvertáló'),font=('Arial',26,'bold')), 'text','Hangkonvertáló').pack(anchor='w')
+        ctk.CTkLabel(titles,text='SaturnNix Audio Conversion Studio',text_color=('#475569','#94a3b8')).pack(anchor='w')
+        self.localized(ctk.CTkLabel(header,text=self.tr('Készen áll'),fg_color=('#d9eee3','#214638'),corner_radius=8,width=100), 'text','Készen áll').pack(side='right')
+        source=ctk.CTkFrame(self.panel,corner_radius=16,fg_color=('#ffffff','#1d2638'),border_width=1,border_color=('#dce3ee','#303d53')); source.pack(fill='x',padx=12,pady=6)
+        self.localized(ctk.CTkLabel(source,text=self.tr('01  /  Hangforrás'),font=('Arial',14,'bold')), 'text', '01  /  Hangforrás').pack(anchor='w',padx=16,pady=(12,6))
+        line=ctk.CTkFrame(source,fg_color='transparent'); line.pack(fill='x',padx=16,pady=6)
+        self.url=self.localized(ctk.CTkEntry(line,placeholder_text=self.tr('YouTube URL vagy helyi fájl'),height=40), 'placeholder_text', 'YouTube URL vagy helyi fájl'); self.url.pack(side='left',fill='x',expand=True)
+        self.clipboard_menu(self.url); self.url.bind('<Return>',lambda e:self.add())
+        self.localized(ctk.CTkButton(line,text=self.tr('Beillesztés'),image=self.assets.icon('paste'),fg_color='#4566c4',corner_radius=12,width=125,height=40,command=self.paste_url), 'text', 'Beillesztés').pack(side='left',padx=(8,0))
+        self.localized(ctk.CTkButton(source,text=self.tr('Helyi hangfájl kiválasztása'),image=self.assets.icon('folder',30),compound='top',height=88,border_width=1,border_color=('#aabbd2','#40506b'),command=self.pick,fg_color=('#e5ebf5','#202b3d'),text_color=('#24354e','#dce5f5')), 'text', 'Helyi hangfájl kiválasztása').pack(fill='x',padx=16,pady=(4,14))
+        options=ctk.CTkFrame(self.panel,corner_radius=16,fg_color=('#ffffff','#1d2638'),border_width=1,border_color=('#dce3ee','#303d53')); options.pack(fill='x',padx=12,pady=6)
+        self.localized(ctk.CTkLabel(options,text=self.tr('02  /  Hangbeállítások'),font=('Arial',14,'bold')), 'text', '02  /  Hangbeállítások').grid(row=0,column=0,columnspan=2,sticky='w',padx=16,pady=12)
+        options.grid_columnconfigure((0,1),weight=1)
+        self.fmt=tk.StringVar(value='MP3')
+        formats=ctk.CTkFrame(options,fg_color='transparent'); formats.grid(row=1,column=0,columnspan=2,sticky='ew',padx=12,pady=6)
+        formats.grid_columnconfigure((0,1,2,3),weight=1,uniform='formats')
+        self.format_buttons={}
+        descriptions={'MP3':'Univerzális','AAC':'Hatékony','M4A':'MPEG-4','WAV':'Tömörítetlen','FLAC':'Veszteségmentes','OGG':'Vorbis','OPUS':'Modern kodek'}
+        for i,name in enumerate(("MP3","AAC","M4A","WAV","FLAC","OGG","OPUS")):
+            button=ctk.CTkButton(formats,text=name+'\n'+self.tr(descriptions[name]),image=self.assets.icon("library",24),compound="top",height=82,width=80,corner_radius=10,command=lambda n=name:self.fmt.set(n),font=('Arial',13,'bold'))
+            button.grid(row=i//4,column=i%4,sticky='ew',padx=4,pady=4); self.format_buttons[name]=button
+        def refresh_formats(*_):
+            for name,button in self.format_buttons.items():
+                active=name==self.fmt.get(); button.configure(text=name+'\n'+self.tr(descriptions[name]),fg_color='#4268c5' if active else ('#e5ebf5','#263247'),text_color='#ffffff' if active else ('#24354e','#dce5f5'),hover_color='#5275ca')
+        self.refresh_formats=refresh_formats; self.fmt.trace_add('write',refresh_formats); refresh_formats()
+        for i,(attr,label) in enumerate([('norm','Hangerő-normalizálás'),('trim','Csend levágása a szélekről'),('rec','Online zenefelismerés (hangadat küldése)'),('sponsor','SponsorBlock – szakaszok eltávolítása'),('artwork','Online borítókép')]):
+            row=ctk.CTkFrame(options,fg_color=('#eef2f8','#202b3d'),corner_radius=10); row.grid(row=2+i,column=0,columnspan=2,sticky='ew',padx=16,pady=4)
+            ctk.CTkLabel(row,text='',image=self.assets.icon(('equalizer','tools','diagnostics','settings','library')[i],24)).pack(side='left',padx=12)
+            labels=ctk.CTkFrame(row,fg_color='transparent'); labels.pack(side='left',fill='x',expand=True,pady=6)
+            self.localized(ctk.CTkLabel(labels,text=self.tr(label),font=('Arial',13,'bold'),anchor='w'), 'text',label).pack(anchor='w')
+            detail=('Egyenletes hangerő','Üres szakaszok eltávolítása','Hangadat küldése az azonosításhoz','Nem zenei szakaszok eltávolítása','Albumborító automatikus keresése')[i]
+            self.localized(ctk.CTkLabel(labels,text=self.tr(detail),text_color=('#475569','#94a3b8'),anchor='w'), 'text',detail).pack(anchor='w')
+            w=ctk.CTkSwitch(row,text='',width=40,progress_color='#5479da'); setattr(self,attr,w); w.pack(side='right',padx=12)
+        dest=ctk.CTkFrame(self.panel,corner_radius=16,fg_color=('#ffffff','#1d2638'),border_width=1,border_color=('#dce3ee','#303d53')); dest.pack(fill='x',padx=12,pady=6)
+        self.localized(ctk.CTkLabel(dest,text=self.tr('03  /  Mentés és feldolgozás'),font=('Arial',14,'bold')), 'text', '03  /  Mentés és feldolgozás').pack(anchor='w',padx=16,pady=10)
+        self.folder_label=ctk.CTkLabel(dest,text=self.folder,wraplength=460); self.folder_label.pack(anchor='w',padx=16); self.folder_labels.append(self.folder_label)
+        self.localized(ctk.CTkButton(dest,text=self.tr('Célmappa'),command=self.pickfolder), 'text', 'Célmappa').pack(anchor='w',padx=16,pady=6)
+        self.localized(ctk.CTkButton(dest,text=self.tr('Hozzáadás a várólistához'),command=self.add,height=48,corner_radius=14,fg_color='#4566c4',hover_color='#3458a8'), 'text', 'Hozzáadás a várólistához').pack(fill='x',padx=16,pady=8)
+        queue_card=self.card()
+        self.localized(ctk.CTkLabel(queue_card,text=self.tr('Várólista'),font=('Arial',16,'bold')), 'text','Várólista').pack(anchor='w',padx=16,pady=10)
+        self.job_rows=ctk.CTkFrame(queue_card,fg_color='transparent'); self.job_rows.pack(fill='x',padx=12)
+        self.job_signature=None
+        actions=ctk.CTkFrame(queue_card,fg_color='transparent'); actions.pack(fill='x',padx=16,pady=6)
+        self.localized(ctk.CTkButton(actions,text=self.tr('Megszakítás'),command=lambda:self.cancel.set(),fg_color='#a83245'), 'text', 'Megszakítás').pack(side='left',padx=(0,8))
+        self.localized(ctk.CTkButton(actions,text=self.tr('Várólista ürítése'),command=self.clear_pending,fg_color='#475569'), 'text', 'Várólista ürítése').pack(side='left')
+        self.queue_label=ctk.CTkLabel(queue_card,text=''); self.queue_label.pack()
+        self.progress_bar=ctk.CTkProgressBar(queue_card); self.progress_bar.pack(fill='x',padx=16,pady=6); self.progress_bar.set(self.progress_state[0])
+        self.progress_label=ctk.CTkLabel(queue_card,text=self.tr(self.progress_state[1])); self.progress_label.pack(pady=(0,8))
+        log_card=self.card()
+        self.localized(ctk.CTkLabel(log_card,text=self.tr('Feldolgozási napló'),font=('Arial',14,'bold')), 'text','Feldolgozási napló').pack(anchor='w',padx=16,pady=8)
+        self.log=ctk.CTkTextbox(log_card,height=130,fg_color=('#eef2f8','#0d121c'),corner_radius=10); self.log.pack(fill='x',padx=12,pady=(0,12))
+        if self.draft:
+            self.url.insert(0,self.draft['url']); self.fmt.set(self.draft['fmt'])
+            for key in ('norm','trim','rec','sponsor','artwork'):
+                if self.draft[key]: getattr(self,key).select()
+    def pick(self):
+        from modern_picker import choose
+        p=choose(self); self.local=p or None
+        if p: self.url.delete(0,'end'); self.url.insert(0,p)
+    def pickfolder(self):
+        from modern_picker import choose
+        self.folder=choose(self, directory=True) or self.folder; self.config['folder']=self.folder; save(self.config_path,self.config); [label.configure(text=self.folder) for label in self.folder_labels]
+    @staticmethod
+    def is_local(s):
+        try: return not s.startswith(("https://", "http://")) and pathlib.Path(s).is_file()
+        except (OSError, ValueError): return False
+    def add(self):
+        s=self.url.get().strip()
+        if not s:
+            messagebox.showwarning("SaturnNix Audio Studio",self.tr('Adj meg egy linket vagy válassz fájlt.')); return
+        if self.jobs.full():
+            messagebox.showwarning("SaturnNix Audio Studio", self.tr('A várólista megtelt (100 feladat).'))
             return
-
-        self.btn_download.configure(state="disabled")
-        self.progressbar.set(0)
-        self.log(self.t["start_log"].format(url, fmt.upper(), quality))
-        if smart_mode: self.log(self.t["smart_mode_log"])
-        if ai_mode: self.log(self.t.get("ai_mode_log", "AI Mode: ON"))
-        if trim_mode: self.log(self.t.get("ai_trim_log", "AI Trim: ON"))
-        if use_cookies: self.log(self.t.get("cookies_log", "Using cookies").format(browser))
-        
-        # Külön szálon futtatjuk, hogy ne fagyjon le az ablak
-        thread = threading.Thread(target=self.process_video, args=(url, fmt, quality, smart_mode, ai_mode, trim_mode, use_cookies, browser), daemon=True)
-        thread.start()
-
-    def process_video(self, url, fmt, quality, smart_mode, ai_mode, trim_mode, use_cookies, browser):
-        try:
-            # 1. Letöltés
-            self.log(self.t["download_meta_log"])
-            files = self.download_audio(url, fmt, quality, smart_mode, use_cookies, browser)
-            
-            if not files:
-                self.log(self.t["download_fail_log"])
-                return
-
-            # 2. Normalizálás minden fájlra
-            count = len(files)
-            self.log(self.t["norm_start_log"].format(count))
-            
-            for i, filename in enumerate(files):
-                self.log(self.t["norm_item_log"].format(i+1, count, os.path.basename(filename)))
-                self.normalize_audio(filename, fmt, quality)
-
-            # 3. AI Trim (ÚJ)
-            if trim_mode:
-                self.log("AI Trim: Analyzing and trimming...")
-                trimmer = SmartAudioHandler(self.log)
-                for filename in files:
-                    trimmer.trim_audio(filename)
-
-            # 4. AI Felismerés és Tag-elés
-            if ai_mode:
-                self.log(self.t.get("ai_recognition_start", "Starting AI recognition..."))
-                for filename in files:
-                    self.run_ai_recognition(filename)
-            
-            self.log("-" * 30)
-            self.log(self.t["success_log"])
-            self.after(0, self.progressbar.set, 0)
-            
-            # Opcionális: Mappa megnyitása automatikusan?
-            # self.open_download_folder()
-
-        except Exception as e:
-            self.log(self.t["critical_error"].format(str(e)))
-        finally:
-            self.after(0, lambda: self.btn_download.configure(state="normal"))
-
-    def download_audio(self, url, fmt, quality, smart_mode, use_cookies, browser):
-        # Formátum leképezése yt-dlp codec-re
-        codec_map = {
-            "mp3": "mp3",
-            "ogg": "vorbis",
-            "aac": "aac"
-        }
-        preferred_codec = codec_map.get(fmt, "mp3")
-
-        postprocessors = [
-            {
-                'key': 'FFmpegExtractAudio',
-                'preferredcodec': preferred_codec,
-                'preferredquality': quality,
-            },
-            {'key': 'EmbedThumbnail'}, # Borítókép beágyazása
-            {'key': 'FFmpegMetadata'}, # Metadata (cím, előadó) beágyazása
-        ]
-
-        if smart_mode:
-            # Smart Mode: SponsorBlock integráció a felesleg kivágására
-            categories = ['intro', 'outro', 'selfpromo', 'interaction', 'music_offtopic']
-            postprocessors.append({
-                'key': 'SponsorBlock',
-                'categories': categories,
-            })
-            postprocessors.append({
-                'key': 'ModifyChapters',
-                'remove_sponsor_segments': categories,
-            })
-
-        ydl_opts = {
-            'format': 'bestaudio/best',
-            'outtmpl': f'{self.download_folder}/%(title)s.%(ext)s',
-            'writethumbnail': True, # Borítókép letöltése
-            'postprocessors': postprocessors,
-            'progress_hooks': [self.progress_hook], # Progress bar frissítése
-            'quiet': True,
-            'no_warnings': True,
-            'ignoreerrors': True, # Playlistnél ne álljon meg egy hiba miatt
-            'concurrent_fragment_downloads': 5, # Gyorsabb letöltés darabolással
-            # Anti-bot measures / "Sign in" bypass
-            'extractor_args': {
-                'youtube': {
-                    'player_client': ['android', 'web'],
-                    'player_skip': ['webpage', 'configs', 'js'],
-                }
-            },
-            'http_headers': {
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36',
-            }
-        }
-
-        # 1. Prioritás: cookies.txt fájl
-        cookies_file = resource_path("cookies.txt")
-        if os.path.exists(cookies_file):
-            ydl_opts['cookiefile'] = cookies_file
-            self.log(f"Using cookies.txt: {cookies_file}")
-        elif use_cookies:
-            # 2. Prioritás: Böngésző sütik
-            ydl_opts['cookiesfrombrowser'] = (browser,)
-
-        downloaded_files = []
-
-        # Először ellenőrizzük, hogy playlist-e (letöltés nélkül)
-        check_opts = ydl_opts.copy()
-        check_opts['extract_flat'] = True
-        check_opts['progress_hooks'] = [] # Itt nem kell progress
-
-        is_playlist = False
-        playlist_info = None
-
-        with yt_dlp.YoutubeDL(check_opts) as ydl:
+        self.jobs.put_nowait((s,self.folder,self.fmt.get(),bool(self.norm.get()),self.is_local(s),bool(self.trim.get()),bool(self.rec.get()),dict(self.config,sponsor=bool(self.sponsor.get()),artwork=bool(self.artwork.get())))); self.local=None; self.url.delete(0,"end"); self.log.insert("end",self.tr("Várólistához adva: ")+s+"\n")
+    def clear_pending(self):
+        from tkinter import messagebox
+        if not messagebox.askyesno(self.tr('Várólista'),self.tr('Törlöd a várakozó feladatokat?')): return
+        while True:
+            try: self.jobs.get_nowait(); self.jobs.task_done()
+            except queue.Empty: break
+    def work(self):
+        while not self.shutdown.is_set():
+            try: s,folder,fmt,norm,local,trim,rec,config=self.jobs.get(timeout=.2)
+            except queue.Empty: continue
+            self.cancel.clear()
+            if self.shutdown.is_set(): self.cancel.set(); self.jobs.task_done(); break
             try:
-                info = ydl.extract_info(url, download=False)
-                if info is None:
-                    raise Exception("Could not extract video info")
-                    
-                if 'entries' in info:
-                    is_playlist = True
-                    playlist_info = info
+                self.events.put(('progress',(0.0,'Feldolgozás folyamatban')))
+                log=lambda m:self.events.put(('log',str(m)))
+                result=[convert(s,folder,fmt,norm,self.cancel,log,trim,threads=config['threads'])] if local else download(s,folder,fmt,norm,self.cancel,log,trim,threads=config['threads'],fragments=config['fragments'],sponsor=config['sponsor'],artwork=config['artwork'],progress=lambda v:self.events.put(('progress',v)))
+                for p in result:
+                    if rec and not self.cancel.is_set():
+                        try:
+                            from recognition import recognize, tag
+                            metadata=recognize(p)
+                            if metadata: tag(p,metadata); log(str(metadata))
+                            else: log('Nincs találat')
+                        except Exception as e: log(self.tr('Zenefelismerés')+': '+str(e))
+                    self.events.put(('done',str(p)))
+                self.events.put(('progress',(1.0,'Kész')))
             except Exception as e:
-                self.log(self.t["download_error"].format(e))
-                return []
-
-        if is_playlist:
-            # Ez egy Playlist - Párhuzamos letöltés
-            self.log(self.t["playlist_detected"].format(playlist_info.get('title')))
-            entries = list(playlist_info['entries'])
-            total_items = len(entries)
-            self.log(f"Playlist elemek száma: {total_items}. Párhuzamos letöltés indítása...")
-
-            def download_entry(entry):
-                video_url = entry.get('url')
-                if not video_url:
-                    video_url = f"https://www.youtube.com/watch?v={entry.get('id')}"
-                
-                # Külön szálon saját ydl példány, progress hook nélkül
-                thread_opts = ydl_opts.copy()
-                thread_opts['progress_hooks'] = []
-                thread_opts['quiet'] = True
-                
-                with yt_dlp.YoutubeDL(thread_opts) as ydl_worker:
-                    try:
-                        info_dict = ydl_worker.extract_info(video_url, download=True)
-                        filename = ydl_worker.prepare_filename(info_dict)
-                        final_filename = self._get_final_filename(filename, fmt)
-                        return final_filename
-                    except Exception as e:
-                        return None
-
-            # ThreadPoolExecutor használata
-            max_workers = 5 # Egyszerre 5 videó
-            completed = 0
-            
-            with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
-                futures = [executor.submit(download_entry, entry) for entry in entries]
-                
-                for future in concurrent.futures.as_completed(futures):
-                    result = future.result()
-                    if result:
-                        downloaded_files.append(result)
-                    
-                    completed += 1
-                    # Progress bar frissítése (darabszám alapján)
-                    progress = completed / total_items
-                    self.after(0, self.progressbar.set, progress)
-                    # Opcionális: logolhatnánk minden X. elemnél, de ne spammeljük tele
-                    if completed % 5 == 0 or completed == total_items:
-                         self.log(f"Letöltve: {completed}/{total_items}")
-
-        else:
-            # Ez egy sima videó - Hagyományos módszer
-            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                try:
-                    info = ydl.extract_info(url, download=True)
-                    if info is None:
-                        self.log("Hiba: Nem sikerült letölteni a videó adatait (info is None).")
-                        return []
-                        
-                    filename = ydl.prepare_filename(info)
-                    final_filename = self._get_final_filename(filename, fmt)
-                    
-                    if not os.path.exists(final_filename):
-                        # Ha a fájl nem létezik, lehet, hogy a yt-dlp máshogy nevezte el
-                        # Próbáljuk megkeresni a mappában a legfrissebb fájlt
-                        self.log(f"Keresés: {final_filename} nem található, alternatív keresés...")
-                        # Itt lehetne egy okosabb keresés, de egyelőre csak logolunk
-                    
-                    downloaded_files.append(final_filename)
-                except Exception as e:
-                    self.log(self.t["download_error"].format(e))
-                    return []
-            
-        return downloaded_files
-
-    def _get_final_filename(self, filename, fmt):
-        base, _ = os.path.splitext(filename)
-        if fmt == "mp3":
-            return base + ".mp3"
-        elif fmt == "ogg":
-            return base + ".ogg"
-        elif fmt == "aac":
-            # Az aac codec gyakran m4a konténerbe kerül
-            m4a = base + ".m4a"
-            if os.path.exists(m4a): return m4a
-            return base + ".aac"
-        return base + ".mp3"
-
-    def normalize_audio(self, input_file, fmt, quality):
-        output_file = os.path.splitext(input_file)[0] + "_temp" + os.path.splitext(input_file)[1]
-        
-        # Codec kiválasztása a normalizáláshoz
-        ffmpeg_codec = 'libmp3lame' # alapértelmezett
-        if fmt == 'ogg':
-            ffmpeg_codec = 'libvorbis'
-        elif fmt == 'aac':
-            ffmpeg_codec = 'aac'
-            
-        # Bitráta előkészítése (pl. "320" -> "320k")
-        bitrate = f"{quality}k"
-        
-        normalizer = FFmpegNormalize(
-            target_level=-13, # Kicsit hangosabb, rádió-barát szint
-            true_peak=-1.0,   # Clipping elkerülése
-            loudness_range_target=7.0, # Dinamika kompresszió az egységességért
-            print_stats=False,
-            debug=False,
-            progress=False,
-            audio_codec=ffmpeg_codec,
-            audio_bitrate=bitrate,
-            extra_output_options=['-ar', '44100'] # CD minőségű mintavételezés (44.1 kHz)
-        )
-        
+                self.events.put(('progress',(0.0,'Megszakítva / hiba')))
+                self.events.put(('log',self.tr('Hiba')+': '+str(e)))
+            finally: self.jobs.task_done()
+    def close_app(self):
+        if self.shutdown.is_set(): return
+        if (self.playing_path or self.selected) and messagebox.askyesno(self.tr('Mini lejátszó'),self.tr('Fusson tovább a mini lejátszó?'),parent=self):
+            if self.mini_player(): self.withdraw()
+            return
+        self.exit_app()
+    def exit_app(self):
+        if self.shutdown.is_set(): return
+        if getattr(self,'mini',None) and self.mini.winfo_exists(): self.mini.destroy()
+        self.shutdown.set(); self.cancel.set()
+        if self.player:
+            try: self.player.close()
+            except Exception: pass
+        self.withdraw()
+        self._finish_close()
+    def _finish_close(self):
+        if self.worker.is_alive():
+            self.after(100,self._finish_close)
+            return
+        while True:
+            try: kind,msg=self.events.get_nowait()
+            except queue.Empty: break
+            if kind=='done': self.db.execute('INSERT INTO history VALUES (?,?)',(time.strftime('%Y-%m-%d %H:%M'),msg))
+        self.config['last_track']=self.selected or ''; save(self.config_path,self.config); self.db.commit(); self.db.close(); self.destroy()
+    def get_player(self):
+        if self.player is None:
+            from player import Player
+            self.player=Player()
+            self.player.configure_eq(self.eq_values,self.effective_preamp(),self.eq_enabled)
+        return self.player
+    def action(self,fn):
+        from tkinter import messagebox
+        try: fn()
+        except Exception as e: messagebox.showerror(self.tr('Hiba'),str(e))
+    def history(self):
+        from track_metadata import read_track
+        self.clear()
+        header=ctk.CTkFrame(self.panel,fg_color='transparent'); header.pack(fill='x',padx=16,pady=(16,6))
+        ctk.CTkLabel(header,text='◉',font=('Arial',28),text_color='#819cfb').pack(side='left',padx=(0,12))
+        heading=ctk.CTkFrame(header,fg_color='transparent'); heading.pack(side='left',fill='x',expand=True)
+        self.localized(ctk.CTkLabel(heading,text=self.tr('Médiakönyvtár'),font=('Arial',25,'bold')), 'text','Médiakönyvtár').pack(anchor='w')
+        ctk.CTkLabel(heading,text='SaturnNix Vinyl Music Studio',text_color=('#475569','#94a3b8')).pack(anchor='w')
+        shell=ctk.CTkFrame(self.panel,fg_color='transparent'); shell.pack(fill='x',padx=16,pady=6)
+        deck=ctk.CTkFrame(shell,corner_radius=18,fg_color=('#ffffff','#192233')); deck.pack(pady=2,fill='x')
+        top=ctk.CTkFrame(deck,fg_color='transparent'); top.pack(pady=12)
+        art_frame=ctk.CTkFrame(top,width=220,height=220,fg_color='transparent'); art_frame.pack(side='left',padx=(0,20)); art_frame.pack_propagate(False)
+        self.art_label=ctk.CTkLabel(art_frame,text=''); self.art_label.pack(fill='both',expand=True)
+        self.vinyl_angle=0; self.vinyl_path=None; self.set_vinyl(None)
+        self.after(80,self.animate_vinyl)
+        info=ctk.CTkFrame(top,width=240,height=250,fg_color='transparent'); info.pack(side='left'); info.pack_propagate(False)
+        self.now_label=ctk.CTkLabel(info,text=self.tr('Szünet'),text_color=('#3458a8','#93b4ff'),font=('Arial',12,'bold')); self.now_label.configure(width=240,height=20); self.now_label.place(x=0,y=4)
+        self.track_label=self.localized(ctk.CTkLabel(info,text=self.tr('Válassz zenét'),font=('Arial',24,'bold'),wraplength=230,justify='left'), 'text','Válassz zenét'); self.track_label.configure(anchor='w'); self.track_label.configure(width=240,height=62); self.track_label.place(x=0,y=27)
+        self.artist_label=ctk.CTkLabel(info,text='',font=('Arial',16),text_color=('#475569','#c1cde0')); self.artist_label.configure(anchor='w'); self.artist_label.configure(width=240,height=24); self.artist_label.place(x=0,y=91)
+        self.album_label=ctk.CTkLabel(info,text='',text_color=('#475569','#94a3b8')); self.album_label.configure(anchor='w'); self.album_label.configure(width=240,height=22); self.album_label.place(x=0,y=116)
+        self.format_label=ctk.CTkLabel(info,text='—',fg_color=('#e6edf9','#2c3c56'),corner_radius=5,width=54,text_color=('#3458a8','#a6c1ff')); self.format_label.configure(width=54,height=28); self.format_label.place(x=0,y=143)
+        self.spectrum_canvas=tk.Canvas(info,width=220,height=60,bg='#192233' if ctk.get_appearance_mode()=='Dark' else '#ffffff',highlightthickness=0)
+        self.spectrum_canvas.place(x=0,y=180,width=220,height=60)
+        self.spectrum_busy=False; self.spectrum_results=queue.Queue(maxsize=1)
+        self.spectrum_cache={}; self.spectrum_path=None; self.spectrum_levels=[0.0]*24
+        self.spectrum_clock=None; self.spectrum_bars=[]
+        self.after(33,self.spectrum_tick)
+        inner=ctk.CTkFrame(deck,fg_color='transparent'); inner.pack(fill='x',padx=22,pady=(0,8))
+        self.seek=ctk.CTkSlider(inner,from_=0,to=1,command=self.seek_track,progress_color='#819cfb',button_color='#a5b8ff',height=16); self.seek.set(0); self.seek.pack(fill='x')
+        self.seek.bind('<ButtonPress-1>',lambda e:setattr(self,'seek_drag',True),add='+'); self.seek.bind('<ButtonRelease-1>',lambda e:setattr(self,'seek_drag',False),add='+')
+        times=ctk.CTkFrame(inner,fg_color='transparent'); times.pack(fill='x')
+        self.time_label=ctk.CTkLabel(times,text='0:00'); self.time_label.pack(side='left')
+        self.duration_label=ctk.CTkLabel(times,text='0:00'); self.duration_label.pack(side='right')
+        controls=ctk.CTkFrame(inner,fg_color='transparent'); controls.pack(pady=4)
+        for label,fn in [('shuffle',None),('previous',lambda:self.step_track(-1)),('play',self.toggle_play),('next',lambda:self.step_track(1)),('repeat',None)]:
+            primary=label=='play'; attr={'shuffle':'shuffle_tracks','repeat':'repeat_track'}.get(label)
+            button=ctk.CTkButton(controls,text='',image=self.assets.icon(label,30 if primary else 24),width=58 if primary else 40,height=58 if primary else 40,corner_radius=29 if primary else 20,fg_color='#4268c5' if primary or (attr and getattr(self,attr)) else 'transparent',hover_color='#34466a')
+            button.configure(command=(lambda a=attr,b=button:self.toggle_mode(a,b)) if attr else (lambda f=fn:self.action(f))); button.pack(side='left',padx=6)
+            if primary: self.play_button=button; self.play_icon_state='play'
+        opts=ctk.CTkFrame(inner,fg_color='transparent'); opts.pack(fill='x',pady=5)
+        ctk.CTkButton(opts,text='',image=self.assets.icon('stop',20),width=32,fg_color='transparent',command=self.stop_track).pack(side='left')
+        ctk.CTkButton(opts,text='',image=self.assets.icon('volume',20),width=32,fg_color='transparent',command=self.toggle_mute).pack(side='left')
+        self.volume_slider=ctk.CTkSlider(opts,from_=0,to=100,command=self.set_volume,progress_color='#819cfb',button_color='#a5b8ff'); self.volume_slider.set(self.volume_value); self.volume_slider.pack(side='left',fill='x',expand=True,padx=8)
+        self.volume_label=ctk.CTkLabel(opts,text=f'{int(self.volume_value)}%',width=48); self.volume_label.pack(side='right')
+        listhead=ctk.CTkFrame(self.panel,fg_color='transparent'); listhead.pack(fill='x',padx=16,pady=(12,0))
+        self.localized(ctk.CTkLabel(listhead,text=self.tr('Zeneszámok'),font=('Arial',19,'bold')), 'text','Zeneszámok').pack(side='left')
+        self.track_count=ctk.CTkLabel(listhead,text='0'); self.track_count.pack(side='right')
+        search=self.localized(ctk.CTkEntry(self.panel,placeholder_text=self.tr('Keresés cím, előadó vagy album alapján'),height=36,corner_radius=10,fg_color=('#ffffff','#192233')), 'placeholder_text','Keresés cím, előadó vagy album alapján'); search.pack(fill='x',padx=16,pady=8); self.clipboard_menu(search)
+        tools=ctk.CTkFrame(self.panel,fg_color='transparent'); tools.pack(fill='x',padx=16)
+        track_list=AdaptivePanel(self.panel,fg_color=('#f4f6fb','#101522')); track_list.pack(fill='both',expand=True,padx=16,pady=8)
+        self.viewport.track_list=track_list
+        box=track_list.content
+        def refresh(*args):
+            self.track_rows.clear()
+            for w in box.winfo_children(): w.destroy()
+            q=search.get().casefold(); self.track_paths=[]
+            for p in dict.fromkeys(r[0] for r in self.db.execute('SELECT path FROM history ORDER BY rowid DESC')):
+                if not pathlib.Path(p).is_file(): continue
+                if p not in self.metadata_cache: self.metadata_cache[p]=read_track(p)
+                m=self.metadata_cache[p]
+                if q not in (' '.join([p,m['title'],m['artist'],m['album']])).casefold(): continue
+                self.track_paths.append(p)
+                row=ctk.CTkFrame(box,fg_color=('#e6edf9','#293b60') if p==self.playing_path else ('#f5f7fb','#202b3e'),corner_radius=9); row.pack(fill='x',padx=8,pady=3)
+                self.track_rows[p]=row
+                row.grid_columnconfigure(1,weight=3); row.grid_columnconfigure(2,weight=0)
+                from vinyl import thumbnail
+                thumb=thumbnail(m['art']); image=ctk.CTkImage(light_image=thumb,dark_image=thumb,size=(44,44))
+                cover=ctk.CTkLabel(row,text='',image=image); cover.image_ref=image; cover.grid(row=0,column=0,rowspan=2,padx=8,pady=6)
+                title=ctk.CTkLabel(row,text=m['title'],anchor='w',font=('Arial',13,'bold'),wraplength=230,justify='left'); title.grid(row=0,column=1,sticky='w',pady=(7,0))
+                ctk.CTkLabel(row,text=' · '.join(filter(None,[m['artist'],m['album']])),anchor='w',text_color=('#475569','#aab8d0'),wraplength=230).grid(row=1,column=1,sticky='w',pady=(0,7))
+                ctk.CTkLabel(row,text=m['format'],width=54,fg_color=('#e6edf9','#30405b'),corner_radius=6,text_color=('#3458a8','#a5b8ff')).grid(row=0,column=3,rowspan=2)
+                from track_metadata import clock
+                ctk.CTkLabel(row,text=clock(m['duration']),width=48).grid(row=0,column=4,rowspan=2)
+                ctk.CTkButton(row,text='',image=self.assets.icon('play',18),width=34,height=34,corner_radius=17,fg_color='#4566c4',command=lambda p=p:self.action(lambda:self.play_track(p))).grid(row=0,column=5,rowspan=2,padx=8)
+                title.bind('<Button-1>',lambda e,p=p:self.play_track(p) if self.config['autoplay'] else self.select_track(p)); title.bind('<Double-Button-1>',lambda e,p=p:self.action(lambda:self.play_track(p)))
+            self.track_count.configure(text=str(len(self.track_paths)))
+            if not self.track_paths: self.localized(ctk.CTkLabel(box,text=self.tr('Nincs megjeleníthető zeneszám')), 'text', 'Nincs megjeleníthető zeneszám').pack(pady=16)
+        def import_tracks():
+            for p in fd.askopenfilenames(filetypes=[('Hangfájlok','*.mp3 *.flac *.ogg *.opus *.m4a *.wav *.aac')]):
+                if not self.db.execute('SELECT 1 FROM history WHERE path=?',(p,)).fetchone(): self.db.execute('INSERT INTO history VALUES (?,?)',(time.strftime('%Y-%m-%d %H:%M'),p))
+            self.db.commit(); refresh()
+        for label,fn in [('Fájlok hozzáadása',import_tracks),('Frissítés',lambda:(self.metadata_cache.clear(),refresh())),('Mappa megnyitása',self.open_track_folder)]: self.localized(ctk.CTkButton(tools,text=self.tr(label),command=fn,width=100), 'text', label).pack(side='left',padx=4)
+        search.bind('<KeyRelease>',refresh); self.refresh_history=refresh; refresh()
+        if self.selected: self.select_track(self.selected)
+    def mini_player(self):
+        if getattr(self,'mini',None) and self.mini.winfo_exists():
+            self.mini.deiconify(); self.mini.lift(); return True
+        from mini_player import MiniPlayer
+        before=set(self.winfo_children())
         try:
-            normalizer.add_media_file(input_file, output_file)
-            normalizer.run_normalization()
-            
-            os.replace(output_file, input_file)
-            return input_file
-        except Exception as e:
-            self.log(self.t["norm_error"].format(e))
-            if os.path.exists(output_file):
-                os.remove(output_file)
-            return None
-
-    def run_ai_recognition(self, filename):
+            self.mini=MiniPlayer(self)
+            self.mini.deiconify(); self.mini.lift()
+            return True
+        except Exception as exc:
+            for child in set(self.winfo_children())-before:
+                if isinstance(child,tk.Toplevel): child.destroy()
+            self.mini=None
+            messagebox.showerror(self.tr('Hiba'),str(exc),parent=self)
+            return False
+    def restore_main(self):
+        self.deiconify(); self.lift()
+        if getattr(self,'mini',None) and self.mini.winfo_exists(): self.mini.destroy()
+        self.mini=None
+    def close_mini(self):
+        if self.state()=='withdrawn': self.exit_app()
+        elif getattr(self,'mini',None) and self.mini.winfo_exists():
+            self.mini.destroy(); self.mini=None
+    def spectrum_tick(self):
+        if self.shutdown.is_set(): return
+        from visualizer import FPS, BLOCK_SECONDS, smooth_bands, display_time
+        main_visible=self.current_page=='Médiakönyvtár' and self.state()=='normal'
+        mini_visible=bool(getattr(self,'mini',None) and self.mini.winfo_exists() and self.mini.state()=='normal')
+        visible=main_visible or mini_visible
+        active=bool(visible and self.player and self.playing_path and self.player.player.is_playing())
+        path=self.playing_path
+        if path!=self.spectrum_path:
+            self.spectrum_path=path; self.spectrum_cache.clear(); self.spectrum_clock=None; self.spectrum_levels=[0.0]*24
         try:
-            # Aszinkron hívás futtatása szinkron környezetben
-            loop = asyncio.new_event_loop()
-            asyncio.set_event_loop(loop)
-            result = loop.run_until_complete(self.recognize_song_async(filename))
-            loop.close()
-
-            if result and 'track' in result:
-                track = result['track']
-                title = track.get('title')
-                artist = track.get('subtitle')
-                album = None
-                cover_url = None
-                
-                if 'sections' in track:
-                    for section in track['sections']:
-                        if section.get('type') == 'SONG':
-                            for meta in section.get('metadata', []):
-                                if meta.get('title') == 'Album':
-                                    album = meta.get('text')
-                
-                if 'images' in track:
-                    cover_url = track['images'].get('coverart')
-
-                if title and artist:
-                    self.log(self.t.get("ai_recognition_success", "Match: {} - {}").format(artist, title))
-                    self.update_metadata(filename, artist, title, album, cover_url)
-            else:
-                self.log(self.t.get("ai_recognition_fail", "No match found."))
-
-        except Exception as e:
-            self.log(f"AI Error: {e}")
-
-    async def recognize_song_async(self, filename):
-        shazam = Shazam()
-        try:
-            out = await shazam.recognize_song(filename)
-            return out
-        except Exception as e:
-            return None
-
-    def update_metadata(self, filename, artist, title, album, cover_url):
-        try:
-            # Borító letöltése
-            cover_data = None
-            if cover_url:
-                import urllib.request
-                try:
-                    with urllib.request.urlopen(cover_url) as response:
-                        cover_data = response.read()
-                except:
-                    pass
-
-            # Fájl kiterjesztés ellenőrzése
-            ext = os.path.splitext(filename)[1].lower()
-            
-            if ext == '.mp3':
-                try:
-                    audio = MP3(filename, ID3=ID3)
-                    try:
-                        audio.add_tags()
-                    except id3_error:
-                        pass
-                    
-                    audio.tags.add(TIT2(encoding=3, text=title))
-                    audio.tags.add(TPE1(encoding=3, text=artist))
-                    if album:
-                        audio.tags.add(TALB(encoding=3, text=album))
-                    
-                    if cover_data:
-                        audio.tags.add(
-                            APIC(
-                                encoding=3, # 3 is for utf-8
-                                mime='image/jpeg', # image/jpeg or image/png
-                                type=3, # 3 is for the cover image
-                                desc=u'Cover',
-                                data=cover_data
-                            )
-                        )
-                    audio.save()
-                except Exception as e:
-                    self.log(f"Tag error: {e}")
-            
-            elif ext == '.ogg':
-                try:
-                    audio = OggVorbis(filename)
-                    audio['title'] = title
-                    audio['artist'] = artist
-                    if album:
-                        audio['album'] = album
-                    audio.save()
-                except Exception as e:
-                    self.log(f"Tag error: {e}")
-
-            # Fájl átnevezése: Artist - Title.ext
-            # Tisztítjuk a fájlnevet (Unicode támogatással)
-            def sanitize_filename(name):
-                # Tiltott karakterek cseréje
-                keepcharacters = (' ', '.', '_', '-')
-                return "".join(c for c in name if c.isalnum() or c in keepcharacters).strip()
-
-            safe_artist = sanitize_filename(artist)
-            safe_title = sanitize_filename(title)
-            
-            new_filename = f"{safe_artist} - {safe_title}{ext}"
-            new_path = os.path.join(os.path.dirname(filename), new_filename)
-            
-            # Ha már létezik, nem írjuk felül
-            if not os.path.exists(new_path) and filename != new_path:
-                os.rename(filename, new_path)
-                self.log(f"Renamed to: {new_filename}")
-            
-        except Exception as e:
-            self.log(f"Metadata update error: {e}")
-
-    def on_closing(self):
-        """Kényszerített leállítás bezáráskor"""
-        self.destroy()
-        sys.exit(0)
-
-if __name__ == "__main__":
-    app = YouTubeConverterApp()
-    app.mainloop()
+            result_path,block,frames=self.spectrum_results.get_nowait(); self.spectrum_busy=False
+            if result_path==path and frames is not None: self.spectrum_cache[block]=frames
+        except queue.Empty: pass
+        target=[0.0]*24
+        if active:
+            raw=self.player.player.get_time()/1000; now=time.monotonic()
+            if raw>=0:
+                self.spectrum_clock,seconds=display_time(self.spectrum_clock,raw,now,True); block=int(seconds//BLOCK_SECONDS)
+                for old in list(self.spectrum_cache):
+                    if abs(old-block)>1: del self.spectrum_cache[old]
+                frames=self.spectrum_cache.get(block)
+                if frames is not None: target=frames[min(len(frames)-1,max(0,int((seconds-block*BLOCK_SECONDS)*FPS)))]
+                else: target=self.spectrum_levels
+                needed=block if frames is None else block+1 if seconds% BLOCK_SECONDS>1 else None
+                if needed is not None and needed not in self.spectrum_cache and not self.spectrum_busy and now>=getattr(self,'spectrum_retry',0):
+                    self.spectrum_busy=True
+                    def work(p=path,b=needed):
+                        from visualizer import analyze_block
+                        try: values=analyze_block(p,b*BLOCK_SECONDS)
+                        except Exception: values=None
+                        self.spectrum_results.put((p,b,values))
+                    self.spectrum_retry=now+0.5
+                    threading.Thread(target=work,daemon=True).start()
+        else: self.spectrum_clock=None
+        self.spectrum_levels=smooth_bands(self.spectrum_levels,target) if visible else [0.0]*24
+        c=self.spectrum_canvas
+        if main_visible and (active or max(self.spectrum_levels)>.015):
+            w=max(1,c.winfo_width()); h=max(1,c.winfo_height()); c.configure(bg='#192233' if ctk.get_appearance_mode()=='Dark' else '#ffffff')
+            if not self.spectrum_bars:
+                self.spectrum_bars=[c.create_rectangle(0,0,0,0,fill=('#638af1' if i<8 else '#819cfb' if i<16 else '#a8b8f5'),outline='') for i in range(24)]
+            for i,(bar,v) in enumerate(zip(self.spectrum_bars,self.spectrum_levels)):
+                c.itemconfigure(bar,state='normal')
+                c.coords(bar,i*w/24+1,h-2-v*(h-5),(i+1)*w/24-1,h-2)
+        elif main_visible:
+            for bar in self.spectrum_bars: c.itemconfigure(bar,state='hidden')
+            if visible: c.configure(bg='#192233' if ctk.get_appearance_mode()=='Dark' else '#ffffff')
+        self.after(33 if visible and (active or max(self.spectrum_levels)>.015) else 150,self.spectrum_tick)
+    def toggle_mute(self):
+        value=getattr(self,'previous_volume',75) if self.volume_value==0 else 0
+        if self.volume_value: self.previous_volume=self.volume_value
+        self.volume_slider.set(value); self.set_volume(value)
+    def set_volume(self,value):
+        self.volume_value=value
+        if hasattr(self,'volume_slider'): self.volume_slider.set(value)
+        if hasattr(self,'volume_label'): self.volume_label.configure(text=f'{int(value)}%')
+        if self.player: self.action(lambda:self.player.volume(value))
+    def open_track_folder(self):
+        if not self.selected: return
+        path=str(pathlib.Path(self.selected).parent)
+        if sys.platform=='win32': os.startfile(path)
+        else: subprocess.Popen(['xdg-open',path],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    def select_track(self,path):
+        from track_metadata import read_track
+        self.selected=path; m=read_track(path)
+        if not hasattr(self,'track_label') or not self.track_label.winfo_exists(): return
+        self.track_label.configure(text=m['title']); self.artist_label.configure(text=m['artist']); self.album_label.configure(text=m['album']); self.format_label.configure(text=m['format'])
+        self.vinyl_path=path; self.set_vinyl(m['art'])
+    def toggle_mode(self,attr,button):
+        active=not getattr(self,attr); setattr(self,attr,active)
+        button.configure(fg_color='#4268c5' if active else 'transparent')
+    def set_vinyl(self,art):
+        from vinyl import record
+        self.vinyl_base=record(art,size=220); self.vinyl_angle=0; self.render_vinyl()
+    def render_vinyl(self):
+        frame=self.vinyl_base.rotate(self.vinyl_angle,resample=3)
+        if getattr(self,'track_art',None) is None:
+            self.track_art=ctk.CTkImage(light_image=frame,dark_image=frame,size=(220,220))
+        else: self.track_art.configure(light_image=frame,dark_image=frame)
+        self.art_label.configure(image=self.track_art)
+    def animate_vinyl(self):
+        if self.shutdown.is_set() or not self.art_label.winfo_exists(): return
+        if self.state()=='normal' and self.current_page=='Médiakönyvtár' and self.player and self.playing_path==self.vinyl_path and self.player.player.is_playing():
+            self.vinyl_angle=(self.vinyl_angle-16)%360; self.render_vinyl()
+        self.after(80,self.animate_vinyl)
+    def play_track(self,path):
+        previous=self.playing_path
+        self.select_track(path); p=self.get_player(); p.play(path); p.volume(self.volume_value); self.playing_path=path
+        self.highlight_tracks(previous,path)
+    def highlight_tracks(self,previous,current):
+        if 'Médiakönyvtár' not in self.pages: return
+        for path in {previous,current}:
+            row=self.track_rows.get(path)
+            if row is not None and row.winfo_exists(): row.configure(fg_color=('#e6edf9','#293b60') if path==current else ('#f5f7fb','#202b3e'))
+    def toggle_play(self):
+        if not self.selected: return
+        if self.playing_path==self.selected and self.player and self.player.player.get_state() in (self.player.vlc.State.Playing,self.player.vlc.State.Paused): self.player.pause()
+        else: self.play_track(self.selected)
+    def stop_track(self):
+        if self.player: self.player.stop()
+        previous=self.playing_path; self.playing_path=None; self.highlight_tracks(previous,None)
+    def step_track(self,delta):
+        import random
+        paths=self.track_paths
+        if not paths: return
+        current=self.playing_path or self.selected
+        i=paths.index(current) if current in paths else (-1 if delta>0 else 0)
+        self.play_track(random.choice(paths) if self.shuffle_tracks else paths[(i+delta)%len(paths)])
+    def seek_track(self,value):
+        if self.player and self.playing_path:
+            self.player.player.set_position(float(value))
+            self.spectrum_clock=None
+            if getattr(self,"mini",None): self.mini.clock_sample=None
+    def player_tick(self):
+        from track_metadata import clock
+        main_visible=self.state()=='normal' and self.current_page=='Médiakönyvtár'
+        if main_visible and hasattr(self,'play_button') and self.play_button.winfo_exists():
+            state='pause' if self.player and self.player.player.is_playing() else 'play'
+            self.now_label.configure(text=self.tr('Lejátszás' if state=='pause' else 'Szünet'))
+            if state!=self.play_icon_state:
+                self.play_button.configure(image=self.assets.icon(state,30)); self.play_icon_state=state
+        if self.player and self.playing_path:
+            p=self.player.player
+            if p.get_state()==self.player.vlc.State.Ended:
+                if self.repeat_track: self.play_track(self.playing_path)
+                else: self.step_track(1)
+            if main_visible and hasattr(self,'seek') and self.seek.winfo_exists() and not self.seek_drag:
+                self.seek.set(max(0,p.get_position())); self.time_label.configure(text=clock(p.get_time()/1000)); self.duration_label.configure(text=clock(p.get_length()/1000))
+    def equalizer(self):
+        from player import FREQUENCIES, PRESETS
+        # Compact studio surface, matching the original design preview.
+        top=ctk.CTkFrame(self.panel,corner_radius=16,fg_color=('#ffffff','#101522'),border_width=1,border_color=('#dce3ee','#344155'))
+        top.pack(fill='x',padx=16,pady=12)
+        header=ctk.CTkFrame(top,fg_color='transparent'); header.pack(fill='x',padx=18,pady=(14,8))
+        self.localized(ctk.CTkLabel(header,text=self.tr('10 sávos equalizer'),image=self.assets.icon('equalizer'),compound='left',font=('Arial',23,'bold')),'text','10 sávos equalizer').pack(side='left')
+        switch=ctk.CTkSwitch(header,text='',width=42,progress_color='#648aff',command=lambda:self.toggle_eq('eq_enabled')); switch.select() if self.eq_enabled else switch.deselect(); switch.pack(side='right')
+        self.localized(ctk.CTkLabel(top,text=self.tr('Csak a lejátszás hangját módosítja.'),text_color=('#475569','#94a3b8')),'text','Csak a lejátszás hangját módosítja.').pack(anchor='w',padx=18)
+        def separator():
+            ctk.CTkFrame(top,height=2,corner_radius=0,fg_color=('#cbd5e1','#344155')).pack(fill='x',padx=18,pady=8)
+        separator()
+        self.localized(ctk.CTkLabel(top,text=self.tr('Hangprofilok'),font=('Arial',14,'bold')),'text','Hangprofilok').pack(anchor='w',padx=18)
+        buttons=ctk.CTkFrame(top,fg_color='transparent'); buttons.pack(fill='x',padx=14)
+        for column in range(3): buttons.grid_columnconfigure(column,weight=1,uniform='preset')
+        self.eq_profile_buttons={}
+        for i,key in enumerate(PRESETS):
+            btn=self.localized(ctk.CTkButton(buttons,text=self.tr(key),width=128,height=30,corner_radius=7,fg_color=('#dce5f5','#222e42'),text_color=('#172033','#ffffff'),hover_color=('#b9caff','#345db0'),command=lambda k=key:self.apply_eq_profile(k)),'text',key)
+            btn.grid(row=i//3,column=i%3,sticky='ew',padx=4,pady=3); self.eq_profile_buttons[key]=btn
+        self.eq_sliders=[]; self.eq_labels=[]
+        self.eq_graph=ctk.CTkFrame(top,fg_color='transparent'); self.eq_graph.pack(fill='x',padx=14,pady=(8,4))
+        for i,hz in enumerate(FREQUENCIES):
+            col=ctk.CTkFrame(self.eq_graph,fg_color='transparent'); col.grid(row=i//5,column=i%5,sticky='ew',padx=2,pady=3); self.eq_graph.grid_columnconfigure(i%5,weight=1,uniform='band')
+            ctk.CTkLabel(col,text=f'{hz/1000:g} kHz' if hz>=1000 else f'{hz} Hz',font=('Arial',12,'bold'),height=19).pack()
+            label=ctk.CTkLabel(col,text='+0 dB',text_color=('#2563eb','#93b4ff'),height=19); label.pack(); self.eq_labels.append(label)
+            slider=ctk.CTkSlider(col,from_=-12,to=12,number_of_steps=48,orientation='vertical',height=112,width=30,button_length=10,button_corner_radius=4,corner_radius=4,fg_color=('#cbd5e1','#35445c'),progress_color='#648aff',button_color=('#345db0','#b9caff'),button_hover_color='#819cfb',command=lambda v,i=i:self.set_band(i,v)); slider.set(self.eq_values[i]); slider.pack(pady=3); self.eq_sliders.append(slider)
+        separator()
+        gain=ctk.CTkFrame(top,fg_color='transparent'); gain.pack(fill='x',padx=18)
+        self.localized(ctk.CTkLabel(gain,text=self.tr('Előerősítés'),font=('Arial',14,'bold')),'text','Előerősítés').pack(side='left')
+        self.eq_preamp_label=ctk.CTkLabel(gain,text='0 dB',text_color=('#2563eb','#93b4ff')); self.eq_preamp_label.pack(side='right')
+        self.eq_preamp_slider=ctk.CTkSlider(top,from_=-12,to=12,number_of_steps=48,height=18,button_length=12,button_color=('#345db0','#b9caff'),button_hover_color='#819cfb',progress_color='#648aff',fg_color=('#cbd5e1','#35445c'),command=self.set_eq_preamp); self.eq_preamp_slider.set(self.eq_preamp); self.eq_preamp_slider.pack(fill='x',padx=18,pady=5)
+        safe=self.localized(ctk.CTkSwitch(top,text=self.tr('Automatikus jelszint'),progress_color='#648aff',command=lambda:self.toggle_eq('eq_safe')),'text','Automatikus jelszint'); safe.select() if self.eq_safe else safe.deselect(); safe.pack(anchor='w',padx=18,pady=5)
+        self.localized(ctk.CTkButton(top,text=self.tr('Alaphelyzet'),height=32,fg_color='#345db0',hover_color='#456dcc',command=self.reset_eq),'text','Alaphelyzet').pack(fill='x',padx=18,pady=(4,14))
+        self.refresh_eq()
+    def effective_preamp(self):
+        from player import safe_preamp
+        return safe_preamp(self.eq_values,self.eq_preamp) if self.eq_safe else self.eq_preamp
+    def refresh_eq(self):
+        for label,value in zip(self.eq_labels,self.eq_values): label.configure(text=f'{value:+g} dB')
+        self.eq_preamp_label.configure(text=f'{self.eq_preamp:+g} dB → {self.effective_preamp():+g} dB')
+        from player import PRESETS
+        for key,btn in self.eq_profile_buttons.items():
+            btn.configure(fg_color='#345db0' if list(PRESETS[key])==self.eq_values else ('#dce5f5','#222e42'),text_color='#ffffff' if list(PRESETS[key])==self.eq_values else ('#172033','#ffffff'))
+    def schedule_eq(self):
+        self.refresh_eq()
+        if self.eq_pending is not None: self.after_cancel(self.eq_pending)
+        self.eq_pending=self.after(75,self.commit_eq)
+    def commit_eq(self):
+        self.eq_pending=None
+        if self.player is not None: self.action(lambda:self.player.configure_eq(self.eq_values,self.effective_preamp(),self.eq_enabled))
+    def toggle_eq(self,attr):
+        setattr(self,attr,not getattr(self,attr)); self.schedule_eq()
+    def set_eq_preamp(self,value):
+        self.eq_preamp=value; self.schedule_eq()
+    def set_band(self,i,v):
+        self.eq_values[i]=v; self.schedule_eq()
+    def apply_eq_profile(self,key):
+        from player import PRESETS
+        self.eq_values=list(PRESETS[key]); self.eq_preamp=0; self.eq_preamp_slider.set(0)
+        for slider,value in zip(self.eq_sliders,self.eq_values): slider.set(value)
+        self.schedule_eq()
+    def reset_eq(self): self.apply_eq_profile('Semleges')
+    def poll(self):
+        self.player_tick()
+        if hasattr(self,'job_rows'):
+            with self.jobs.mutex: pending=tuple((job[0],job[2]) for job in self.jobs.queue)
+            if pending!=self.job_signature:
+                self.job_signature=pending
+                for child in self.job_rows.winfo_children(): child.destroy()
+                for name,fmt in pending[:20]:
+                    row=ctk.CTkFrame(self.job_rows,fg_color=('#eef2f8','#263247'),corner_radius=8); row.pack(fill='x',pady=3)
+                    ctk.CTkLabel(row,text=name[:90],anchor='w').pack(side='left',padx=10,pady=6)
+                    ctk.CTkLabel(row,text=fmt).pack(side='right',padx=10)
+        if hasattr(self,'queue_label') and self.queue_label.winfo_exists(): self.queue_label.configure(text=self.tr('Várakozik: {count}').format(count=self.jobs.qsize()))
+        cpu=psutil.cpu_percent(); ram=psutil.virtual_memory().percent
+        self.stats.configure(text=f'CPU: {cpu}%\nRAM: {ram}%')
+        if self.current_page=='Diagnosztika' and self.state()=='normal' and hasattr(self,'control_center'): self.control_center.tick(cpu,ram)
+        for _ in range(100):
+            if self.events.empty(): break
+            kind,msg=self.events.get()
+            if kind=='progress':
+                self.progress_state=msg
+                if hasattr(self,'progress_bar') and self.progress_bar.winfo_exists():
+                    self.progress_bar.set(msg[0]); self.progress_label.configure(text=self.tr(msg[1]))
+                continue
+            if kind.startswith('tools_'):
+                if hasattr(self,'tools_output') and self.tools_output.winfo_exists():
+                    if kind=='tools_wave':
+                        c=self.tools_canvas; c.delete('all'); w=max(1,c.winfo_width()); h=160
+                        for i,v in enumerate(msg):
+                            x=(i+.5)*w/max(1,len(msg)); c.create_line(x,h/2-v*75,x,h/2+v*75,fill='#35c9a0',width=2)
+                    else:
+                        self.tools_output.delete('1.0','end')
+                        self.tools_output.insert('end',('\n\n'.join('\n'.join(g) for g in msg) or self.tr('Nincs azonos fájl')) if kind=='tools_duplicates' else msg)
+                continue
+            if kind in ('diagnostic','update_done'):
+                if hasattr(self,'diagnostic_box') and self.diagnostic_box.winfo_exists():
+                    self.diagnostic_box.configure(state='normal'); self.diagnostic_box.insert('end','\n'+self.tr(msg)); self.diagnostic_box.configure(state='disabled')
+                    if kind=='update_done': self.update_btn.configure(state='normal')
+                continue
+            if kind=='done':
+                self.db.execute('INSERT INTO history VALUES (?,?)',(time.strftime('%Y-%m-%d %H:%M'),msg)); self.db.commit()
+                if 'Médiakönyvtár' in self.pages: self.metadata_cache.pop(msg,None); self.refresh_history()
+                if self.config['notifications']: self.bell()
+            if hasattr(self,'log') and self.log.winfo_exists():self.log.insert('end',self.tr(msg)+'\n'); self.log.see('end')
+        if not self.shutdown.is_set(): self.after(500,self.poll)
+if __name__=='__main__': App().mainloop()

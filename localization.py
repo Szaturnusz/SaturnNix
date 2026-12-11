@@ -1,495 +1,153 @@
-import locale
-import sys
+LANGUAGES={'hu':'Magyar','en':'English','de':'Deutsch','fr':'Français','es':'Español','it':'Italiano','ru':'Русский','sv':'Svenska','no':'Norsk','sk':'Slovenčina','ro':'Română','hr':'Hrvatski','tr':'Türkçe','el':'Ελληνικά'}
+KEYS=('Konvertáló','Médiakönyvtár','Equalizer','Beállítások','Világos / sötét','Diagnosztika','Hangkonvertáló','Keresés','Lejátszás','Szünet','Stop','Borítókép','Célmappa','Nyelv')
+ROWS={
+'en':'Converter|Library|Equalizer|Settings|Light / dark|Diagnostics|Audio converter|Search|Play|Pause|Stop|Cover art|Destination|Language',
+'de':'Konverter|Medienbibliothek|Equalizer|Einstellungen|Hell / dunkel|Diagnose|Audiokonverter|Suche|Wiedergabe|Pause|Stopp|Cover|Zielordner|Sprache',
+'fr':'Convertisseur|Bibliothèque|Égaliseur|Paramètres|Clair / sombre|Diagnostic|Conversion audio|Recherche|Lecture|Pause|Arrêt|Pochette|Destination|Langue',
+'es':'Conversor|Biblioteca|Ecualizador|Ajustes|Claro / oscuro|Diagnóstico|Conversor de audio|Buscar|Reproducir|Pausa|Detener|Portada|Destino|Idioma',
+'it':'Convertitore|Libreria|Equalizzatore|Impostazioni|Chiaro / scuro|Diagnostica|Conversione audio|Cerca|Riproduci|Pausa|Stop|Copertina|Destinazione|Lingua',
+'ru':'Конвертер|Медиатека|Эквалайзер|Настройки|Светлая / тёмная|Диагностика|Аудиоконвертер|Поиск|Играть|Пауза|Стоп|Обложка|Папка|Язык',
+'sv':'Konverterare|Bibliotek|Equalizer|Inställningar|Ljus / mörk|Diagnostik|Ljudkonverterare|Sök|Spela|Paus|Stopp|Omslag|Mapp|Språk',
+'no':'Konverterer|Bibliotek|Equalizer|Innstillinger|Lys / mørk|Diagnostikk|Lydkonverterer|Søk|Spill|Pause|Stopp|Omslag|Mappe|Språk',
+'sk':'Konvertor|Knižnica|Ekvalizér|Nastavenia|Svetlý / tmavý|Diagnostika|Audio konvertor|Hľadať|Prehrať|Pauza|Stop|Obal|Priečinok|Jazyk',
+'ro':'Convertor|Bibliotecă|Egalizator|Setări|Luminos / întunecat|Diagnosticare|Convertor audio|Caută|Redare|Pauză|Stop|Copertă|Destinație|Limbă',
+'hr':'Pretvarač|Biblioteka|Ekvilizator|Postavke|Svijetlo / tamno|Dijagnostika|Audio pretvarač|Traži|Reproduciraj|Pauza|Stop|Omot|Mapa|Jezik',
+'tr':'Dönüştürücü|Kitaplık|Ekolayzer|Ayarlar|Açık / koyu|Tanılama|Ses dönüştürücü|Ara|Oynat|Duraklat|Durdur|Kapak|Hedef|Dil',
+'el':'Μετατροπέας|Βιβλιοθήκη|Ισοσταθμιστής|Ρυθμίσεις|Φωτεινό / σκοτεινό|Διαγνωστικά|Μετατροπή ήχου|Αναζήτηση|Αναπαραγωγή|Παύση|Διακοπή|Εξώφυλλο|Φάκελος|Γλώσσα'}
+TABLE={k:dict(zip(KEYS,v.split('|'))) for k,v in ROWS.items()}
+TABLE['en'].update({
+'Könyvtáreszközök':'Library tools','Rendszerdiagnosztika':'System diagnostics','Helyi hangfájl kiválasztása':'Select local audio','Hangerő-normalizálás':'Normalize loudness','Csend levágása a szélekről':'Trim edge silence','Online zenefelismerés (hangadat küldése)':'Online recognition (sends audio data)','SponsorBlock – szakaszok eltávolítása':'SponsorBlock – remove segments','Online borítókép':'Online cover art','Hozzáadás a várólistához':'Add to queue','Aktuális feladat megszakítása':'Cancel current job','Várakozó feladatok törlése':'Clear pending jobs','Hanghullám – első 60 mp':'Waveform – first 60 seconds','Azonos fájlok keresése':'Find identical files','10 sávos equalizer':'10-band equalizer','Csak a lejátszás hangját módosítja.':'Affects playback only.','yt-dlp frissítése':'Update yt-dlp'})
+def translate(lang,key):
+    key = {'Settings': 'Beállítások'}.get(key, key)
+    if lang=='hu': return key
+    return TABLE.get(lang,{}).get(key,TABLE['en'].get(key,key))
 
-def get_system_language():
-    try:
-        # Get default locale (e.g., ('hu_HU', 'UTF-8'))
-        loc = locale.getdefaultlocale()
-        if loc and loc[0]:
-            return loc[0][:2].lower() # Return 'hu', 'en', 'de', etc.
-    except:
-        pass
-    return "en" # Fallback
+# All supported keys have an English fallback; native translations override it.
+KEYS = tuple(TABLE['en'])
+for lang, translations in TABLE.items():
+    if lang != 'en':
+        TABLE[lang] = {**TABLE['en'], **translations}
 
-TRANSLATIONS = {
-    "en": {
-        "title": "YT Audio Converter Pro",
-        "subtitle": "Studio Quality Downloader & Normalizer",
-        "update_btn": "🔄 Update Engine",
-        "url_placeholder": "YouTube Video URL...",
-        "paste_btn": "PASTE",
-        "format_label": "Format:",
-        "save_to_btn": "📂 Save to...",
-        "quality_label": "Audio Quality:",
-        "smart_mode": "Smart Music Mode (Auto-Trim)",
-        "download_btn": "DOWNLOAD & CONVERT",
-        "open_folder_btn": "📂 Open Folder",
-        "error_no_link": "Error: Please provide a link!",
-        "start_log": "Starting: {} ({}, {}kbps)",
-        "smart_mode_log": "Smart Mode: ON (Auto-Trim & Meta)",
-        "download_meta_log": "Downloading and processing Metadata...",
-        "download_fail_log": "Failed to download files.",
-        "norm_start_log": "{} files downloaded. Starting normalization...",
-        "norm_item_log": "[{}/{}] Normalizing: {}",
-        "success_log": "ALL PROCESSES FINISHED SUCCESSFULLY!",
-        "critical_error": "Critical error: {}",
-        "folder_open_error": "Could not open folder: {}",
-        "update_start": "Updating engine...",
-        "update_success": "Update successful! Please restart the program.",
-        "update_error": "Update error: {}",
-        "paste_error": "Paste error: {}",
-        "download_ready": "Download finished, converting...",
-        "save_location": "Save location: {}",
-        "folder_create_error": "Error: Folder does not exist and cannot be created.",
-        "download_error": "Download error: {}",
-        "playlist_detected": "Playlist detected: {}",
-        "norm_error": "Normalization error: {}",
-        "ai_mode": "AI Music Recognition",
-        "ai_mode_log": "AI Recognition: ON (Scanning...)",
-        "ai_recognition_start": "Identifying song with AI...",
-        "ai_recognition_success": "AI Match: {} - {} (Cover updated)",
-        "ai_recognition_fail": "AI could not identify the song.",
-        "ai_trim": "AI Precision Trim",
-        "ai_trim_log": "AI Trim: ON (Removing silence & extras)",
-        "use_cookies": "Use Browser Cookies (Fix Bot Error)",
-        "cookies_log": "Using cookies from browser: {}"
-    },
-    "hu": {
-        "title": "YT Audio Converter Pro",
-        "subtitle": "Stúdió Minőségű Letöltő & Normalizáló",
-        "update_btn": "🔄 Motor Frissítése",
-        "url_placeholder": "YouTube Videó Link...",
-        "paste_btn": "BEILLESZTÉS",
-        "format_label": "Formátum:",
-        "save_to_btn": "📂 Mentés ide...",
-        "quality_label": "Hangminőség:",
-        "smart_mode": "Okos Mód (Auto-Vágás)",
-        "download_btn": "LETÖLTÉS ÉS KONVERTÁLÁS",
-        "open_folder_btn": "📂 Mappa Megnyitása",
-        "error_no_link": "Hiba: Kérlek adj meg egy linket!",
-        "start_log": "Indítás: {} ({}, {}kbps)",
-        "smart_mode_log": "Okos Mód: BE (Auto-Vágás & Meta)",
-        "download_meta_log": "Letöltés és Metadata feldolgozás...",
-        "download_fail_log": "Nem sikerült fájlokat letölteni.",
-        "norm_start_log": "{} fájl letöltve. Normalizálás indítása...",
-        "norm_item_log": "[{}/{}] Normalizálás: {}",
-        "success_log": "MINDEN FOLYAMAT SIKERESEN BEFEJEZŐDÖTT!",
-        "critical_error": "Kritikus hiba: {}",
-        "folder_open_error": "Nem sikerült megnyitni a mappát: {}",
-        "update_start": "Motor frissítése folyamatban...",
-        "update_success": "Sikeres frissítés! Kérlek indítsd újra a programot.",
-        "update_error": "Hiba a frissítésnél: {}",
-        "paste_error": "Hiba a beillesztésnél: {}",
-        "download_ready": "Letöltés kész, konvertálás...",
-        "save_location": "Mentés helye: {}",
-        "folder_create_error": "Hiba: A mappa nem létezik és nem hozható létre.",
-        "download_error": "Letöltési hiba: {}",
-        "playlist_detected": "Lejátszási lista észlelve: {}",
-        "norm_error": "Normalizálási hiba: {}",
-        "ai_mode": "AI Zene Felismerés",
-        "ai_mode_log": "AI Felismerés: BE (Keresés...)",
-        "ai_recognition_start": "Zene azonosítása AI-val...",
-        "ai_recognition_success": "AI Találat: {} - {} (Borító frissítve)",
-        "ai_recognition_fail": "Az AI nem ismerte fel a zenét.",
-        "ai_trim": "AI Precíziós Vágás",
-        "ai_trim_log": "AI Vágás: BE (Csend és felesleg eltávolítása)",
-        "use_cookies": "Böngésző Sütik Használata (Bot Hiba Javítása)",
-        "cookies_log": "Sütik betöltése a böngészőből: {}"
-    },
-    "de": {
-        "title": "YT Audio Converter Pro",
-        "subtitle": "Studio-Qualität Downloader & Normalizer",
-        "update_btn": "🔄 Engine Aktualisieren",
-        "url_placeholder": "YouTube Video URL...",
-        "paste_btn": "EINFÜGEN",
-        "format_label": "Format:",
-        "save_to_btn": "📂 Speichern unter...",
-        "quality_label": "Audioqualität:",
-        "smart_mode": "Smart-Modus (Auto-Trim)",
-        "download_btn": "HERUNTERLADEN & KONVERTIEREN",
-        "open_folder_btn": "📂 Ordner Öffnen",
-        "error_no_link": "Fehler: Bitte geben Sie einen Link ein!",
-        "start_log": "Starten: {} ({}, {}kbps)",
-        "smart_mode_log": "Smart-Modus: EIN (Auto-Trim & Meta)",
-        "download_meta_log": "Herunterladen und Metadaten verarbeiten...",
-        "download_fail_log": "Dateien konnten nicht heruntergeladen werden.",
-        "norm_start_log": "{} Dateien heruntergeladen. Starte Normalisierung...",
-        "norm_item_log": "[{}/{}] Normalisierung: {}",
-        "success_log": "ALLE PROZESSE ERFOLGREICH ABGESCHLOSSEN!",
-        "critical_error": "Kritischer Fehler: {}",
-        "folder_open_error": "Ordner konnte nicht geöffnet werden: {}",
-        "update_start": "Engine wird aktualisiert...",
-        "update_success": "Update erfolgreich! Bitte starten Sie das Programm neu.",
-        "update_error": "Update-Fehler: {}",
-        "paste_error": "Fehler beim Einfügen: {}",
-        "download_ready": "Download fertig, konvertiere...",
-        "save_location": "Speicherort: {}",
-        "folder_create_error": "Fehler: Ordner existiert nicht und kann nicht erstellt werden.",
-        "download_error": "Download-Fehler: {}",
-        "playlist_detected": "Wiedergabeliste erkannt: {}",
-        "norm_error": "Normalisierungsfehler: {}"
-    },
-    "ru": {
-        "title": "YT Audio Converter Pro",
-        "subtitle": "Загрузчик и нормализатор студийного качества",
-        "update_btn": "🔄 Обновить движок",
-        "url_placeholder": "Ссылка на видео YouTube...",
-        "paste_btn": "ВСТАВИТЬ",
-        "format_label": "Формат:",
-        "save_to_btn": "📂 Сохранить в...",
-        "quality_label": "Качество аудио:",
-        "smart_mode": "Умный режим (Авто-обрезка)",
-        "download_btn": "СКАЧАТЬ И КОНВЕРТИРОВАТЬ",
-        "open_folder_btn": "📂 Открыть папку",
-        "error_no_link": "Ошибка: Пожалуйста, укажите ссылку!",
-        "start_log": "Запуск: {} ({}, {}kbps)",
-        "smart_mode_log": "Умный режим: ВКЛ (Авто-обрезка и мета)",
-        "download_meta_log": "Загрузка и обработка метаданных...",
-        "download_fail_log": "Не удалось скачать файлы.",
-        "norm_start_log": "{} файлов скачано. Запуск нормализации...",
-        "norm_item_log": "[{}/{}] Нормализация: {}",
-        "success_log": "ВСЕ ПРОЦЕССЫ УСПЕШНО ЗАВЕРШЕНЫ!",
-        "critical_error": "Критическая ошибка: {}",
-        "folder_open_error": "Не удалось открыть папку: {}",
-        "update_start": "Обновление движка...",
-        "update_success": "Обновление успешно! Пожалуйста, перезапустите программу.",
-        "update_error": "Ошибка обновления: {}",
-        "paste_error": "Ошибка вставки: {}",
-        "download_ready": "Загрузка завершена, конвертация...",
-        "save_location": "Место сохранения: {}",
-        "folder_create_error": "Ошибка: Папка не существует и не может быть создана.",
-        "download_error": "Ошибка загрузки: {}",
-        "playlist_detected": "Обнаружен плейлист: {}",
-        "norm_error": "Ошибка нормализации: {}"
-    },
-    "sv": {
-        "title": "YT Audio Converter Pro",
-        "subtitle": "Nedladdare och Normaliserare i Studiokvalitet",
-        "update_btn": "🔄 Uppdatera Motor",
-        "url_placeholder": "YouTube Video URL...",
-        "paste_btn": "KLISTRA IN",
-        "format_label": "Format:",
-        "save_to_btn": "📂 Spara till...",
-        "quality_label": "Ljudkvalitet:",
-        "smart_mode": "Smart Läge (Auto-Trim)",
-        "download_btn": "LADDA NER & KONVERTERA",
-        "open_folder_btn": "📂 Öppna Mapp",
-        "error_no_link": "Fel: Vänligen ange en länk!",
-        "start_log": "Startar: {} ({}, {}kbps)",
-        "smart_mode_log": "Smart Läge: PÅ (Auto-Trim & Meta)",
-        "download_meta_log": "Laddar ner och bearbetar metadata...",
-        "download_fail_log": "Misslyckades med att ladda ner filer.",
-        "norm_start_log": "{} filer nedladdade. Startar normalisering...",
-        "norm_item_log": "[{}/{}] Normaliserar: {}",
-        "success_log": "ALLA PROCESSER SLUTFÖRDA!",
-        "critical_error": "Kritiskt fel: {}",
-        "folder_open_error": "Kunde inte öppna mapp: {}",
-        "update_start": "Uppdaterar motor...",
-        "update_success": "Uppdatering lyckades! Vänligen starta om programmet.",
-        "update_error": "Uppdateringsfel: {}",
-        "paste_error": "Inklistringsfel: {}",
-        "download_ready": "Nedladdning klar, konverterar...",
-        "save_location": "Sparplats: {}",
-        "folder_create_error": "Fel: Mappen finns inte och kan inte skapas.",
-        "download_error": "Nedladdningsfel: {}",
-        "playlist_detected": "Spellista upptäckt: {}",
-        "norm_error": "Normaliseringsfel: {}"
-    },
-    "no": {
-        "title": "YT Audio Converter Pro",
-        "subtitle": "Nedlaster og Normaliserer i Studiokvalitet",
-        "update_btn": "🔄 Oppdater Motor",
-        "url_placeholder": "YouTube Video URL...",
-        "paste_btn": "LIM INN",
-        "format_label": "Format:",
-        "save_to_btn": "📂 Lagre til...",
-        "quality_label": "Lydkvalitet:",
-        "smart_mode": "Smart Modus (Auto-Trim)",
-        "download_btn": "LAST NED & KONVERTER",
-        "open_folder_btn": "📂 Åpne Mappe",
-        "error_no_link": "Feil: Vennligst oppgi en lenke!",
-        "start_log": "Starter: {} ({}, {}kbps)",
-        "smart_mode_log": "Smart Modus: PÅ (Auto-Trim & Meta)",
-        "download_meta_log": "Laster ned og behandler metadata...",
-        "download_fail_log": "Kunne ikke laste ned filer.",
-        "norm_start_log": "{} filer lastet ned. Starter normalisering...",
-        "norm_item_log": "[{}/{}] Normaliserer: {}",
-        "success_log": "ALLE PROSESSER FULLFØRT!",
-        "critical_error": "Kritisk feil: {}",
-        "folder_open_error": "Kunne ikke åpne mappe: {}",
-        "update_start": "Oppdaterer motor...",
-        "update_success": "Oppdatering vellykket! Vennligst start programmet på nytt.",
-        "update_error": "Oppdateringsfeil: {}",
-        "paste_error": "Innlimingsfeil: {}",
-        "download_ready": "Nedlasting ferdig, konverterer...",
-        "save_location": "Lagringssted: {}",
-        "folder_create_error": "Feil: Mappen finnes ikke og kan ikke opprettes.",
-        "download_error": "Nedlastingsfeil: {}",
-        "playlist_detected": "Spilleliste oppdaget: {}",
-        "norm_error": "Normaliseringsfeil: {}"
-    },
-    "it": {
-        "title": "YT Audio Converter Pro",
-        "subtitle": "Downloader e Normalizzatore di Qualità Studio",
-        "update_btn": "🔄 Aggiorna Motore",
-        "url_placeholder": "URL Video YouTube...",
-        "paste_btn": "INCOLLA",
-        "format_label": "Formato:",
-        "save_to_btn": "📂 Salva in...",
-        "quality_label": "Qualità Audio:",
-        "smart_mode": "Modalità Smart (Auto-Trim)",
-        "download_btn": "SCARICA E CONVERTI",
-        "open_folder_btn": "📂 Apri Cartella",
-        "error_no_link": "Errore: Inserisci un link!",
-        "start_log": "Avvio: {} ({}, {}kbps)",
-        "smart_mode_log": "Modalità Smart: ON (Auto-Trim & Meta)",
-        "download_meta_log": "Download ed elaborazione metadati...",
-        "download_fail_log": "Impossibile scaricare i file.",
-        "norm_start_log": "{} file scaricati. Avvio normalizzazione...",
-        "norm_item_log": "[{}/{}] Normalizzazione: {}",
-        "success_log": "TUTTI I PROCESSI COMPLETATI CON SUCCESSO!",
-        "critical_error": "Errore critico: {}",
-        "folder_open_error": "Impossibile aprire la cartella: {}",
-        "update_start": "Aggiornamento motore...",
-        "update_success": "Aggiornamento riuscito! Riavvia il programma.",
-        "update_error": "Errore aggiornamento: {}",
-        "paste_error": "Errore incolla: {}",
-        "download_ready": "Download completato, conversione...",
-        "save_location": "Posizione salvataggio: {}",
-        "folder_create_error": "Errore: La cartella non esiste e non può essere creata.",
-        "download_error": "Errore di download: {}",
-        "playlist_detected": "Playlist rilevata: {}",
-        "norm_error": "Errore di normalizzazione: {}"
-    },
-    "es": {
-        "title": "YT Audio Converter Pro",
-        "subtitle": "Descargador y Normalizador de Calidad de Estudio",
-        "update_btn": "🔄 Actualizar Motor",
-        "url_placeholder": "URL del Video de YouTube...",
-        "paste_btn": "PEGAR",
-        "format_label": "Formato:",
-        "save_to_btn": "📂 Guardar en...",
-        "quality_label": "Calidad de Audio:",
-        "smart_mode": "Modo Inteligente (Auto-Recorte)",
-        "download_btn": "DESCARGAR Y CONVERTIR",
-        "open_folder_btn": "📂 Abrir Carpeta",
-        "error_no_link": "Error: ¡Por favor ingrese un enlace!",
-        "start_log": "Iniciando: {} ({}, {}kbps)",
-        "smart_mode_log": "Modo Inteligente: ENCENDIDO (Auto-Recorte y Meta)",
-        "download_meta_log": "Descargando y procesando metadatos...",
-        "download_fail_log": "No se pudieron descargar los archivos.",
-        "norm_start_log": "{} archivos descargados. Iniciando normalización...",
-        "norm_item_log": "[{}/{}] Normalizando: {}",
-        "success_log": "¡TODOS LOS PROCESOS FINALIZADOS CON ÉXITO!",
-        "critical_error": "Error crítico: {}",
-        "folder_open_error": "No se pudo abrir la carpeta: {}",
-        "update_start": "Actualizando motor...",
-        "update_success": "¡Actualización exitosa! Por favor reinicie el programa.",
-        "update_error": "Error de actualización: {}",
-        "paste_error": "Error al pegar: {}",
-        "download_ready": "Descarga terminada, convirtiendo...",
-        "save_location": "Ubicación de guardado: {}",
-        "folder_create_error": "Error: La carpeta no existe y no se puede crear.",
-        "download_error": "Error de descarga: {}",
-        "playlist_detected": "Lista de reproducción detectada: {}",
-        "norm_error": "Error de normalización: {}"
-    },
-    "fr": {
-        "title": "YT Audio Converter Pro",
-        "subtitle": "Téléchargeur et Normalisateur de Qualité Studio",
-        "update_btn": "🔄 Mettre à jour le moteur",
-        "url_placeholder": "URL de la vidéo YouTube...",
-        "paste_btn": "COLLER",
-        "format_label": "Format:",
-        "save_to_btn": "📂 Enregistrer sous...",
-        "quality_label": "Qualité Audio:",
-        "smart_mode": "Mode Intelligent (Auto-Trim)",
-        "download_btn": "TÉLÉCHARGER ET CONVERTIR",
-        "open_folder_btn": "📂 Ouvrir le dossier",
-        "error_no_link": "Erreur : Veuillez fournir un lien !",
-        "start_log": "Démarrage : {} ({}, {}kbps)",
-        "smart_mode_log": "Mode Intelligent : ACTIVÉ (Auto-Trim & Meta)",
-        "download_meta_log": "Téléchargement et traitement des métadonnées...",
-        "download_fail_log": "Échec du téléchargement des fichiers.",
-        "norm_start_log": "{} fichiers téléchargés. Démarrage de la normalisation...",
-        "norm_item_log": "[{}/{}] Normalisation : {}",
-        "success_log": "TOUS LES PROCESSUS TERMINÉS AVEC SUCCÈS !",
-        "critical_error": "Erreur critique : {}",
-        "folder_open_error": "Impossible d'ouvrir le dossier : {}",
-        "update_start": "Mise à jour du moteur...",
-        "update_success": "Mise à jour réussie ! Veuillez redémarrer le programme.",
-        "update_error": "Erreur de mise à jour : {}",
-        "paste_error": "Erreur de collage : {}",
-        "download_ready": "Téléchargement terminé, conversion...",
-        "save_location": "Emplacement de sauvegarde : {}",
-        "folder_create_error": "Erreur : Le dossier n'existe pas et ne peut pas être créé.",
-        "download_error": "Erreur de téléchargement : {}",
-        "playlist_detected": "Playlist détectée : {}",
-        "norm_error": "Erreur de normalisation : {}"
-    },
-    "sk": {
-        "title": "YT Audio Converter Pro",
-        "subtitle": "Sťahovač a Normalizér Štúdiovej Kvality",
-        "update_btn": "🔄 Aktualizovať Motor",
-        "url_placeholder": "URL YouTube Videa...",
-        "paste_btn": "VLOŽIŤ",
-        "format_label": "Formát:",
-        "save_to_btn": "📂 Uložiť do...",
-        "quality_label": "Kvalita Zvuku:",
-        "smart_mode": "Inteligentný Režim (Auto-Orezanie)",
-        "download_btn": "STIAHNUŤ A KONVERTOVAŤ",
-        "open_folder_btn": "📂 Otvoriť Priečinok",
-        "error_no_link": "Chyba: Zadajte odkaz!",
-        "start_log": "Spúšťanie: {} ({}, {}kbps)",
-        "smart_mode_log": "Inteligentný Režim: ZAP (Auto-Orezanie & Meta)",
-        "download_meta_log": "Sťahovanie a spracovanie metadát...",
-        "download_fail_log": "Nepodarilo sa stiahnuť súbory.",
-        "norm_start_log": "{} súborov stiahnutých. Spúšťanie normalizácie...",
-        "norm_item_log": "[{}/{}] Normalizácia: {}",
-        "success_log": "VŠETKY PROCESY ÚSPEŠNE DOKONČENÉ!",
-        "critical_error": "Kritická chyba: {}",
-        "folder_open_error": "Nepodarilo sa otvoriť priečinok: {}",
-        "update_start": "Aktualizácia motora...",
-        "update_success": "Aktualizácia úspešná! Reštartujte program.",
-        "update_error": "Chyba aktualizácie: {}",
-        "paste_error": "Chyba vloženia: {}",
-        "download_ready": "Sťahovanie dokončené, konverzia...",
-        "save_location": "Miesto uloženia: {}",
-        "folder_create_error": "Chyba: Priečinok neexistuje a nedá sa vytvoriť.",
-        "download_error": "Chyba sťahovania: {}",
-        "playlist_detected": "Zistený zoznam skladieb: {}",
-        "norm_error": "Chyba normalizácie: {}"
-    },
-    "ro": {
-        "title": "YT Audio Converter Pro",
-        "subtitle": "Descărcător și Normalizator de Calitate Studio",
-        "update_btn": "🔄 Actualizare Motor",
-        "url_placeholder": "URL Video YouTube...",
-        "paste_btn": "LIPEȘTE",
-        "format_label": "Format:",
-        "save_to_btn": "📂 Salvează în...",
-        "quality_label": "Calitate Audio:",
-        "smart_mode": "Mod Inteligent (Auto-Trim)",
-        "download_btn": "DESCARCĂ ȘI CONVERTEȘTE",
-        "open_folder_btn": "📂 Deschide Dosar",
-        "error_no_link": "Eroare: Vă rugăm să introduceți un link!",
-        "start_log": "Pornire: {} ({}, {}kbps)",
-        "smart_mode_log": "Mod Inteligent: PORNIT (Auto-Trim & Meta)",
-        "download_meta_log": "Descărcare și procesare metadate...",
-        "download_fail_log": "Nu s-au putut descărca fișierele.",
-        "norm_start_log": "{} fișiere descărcate. Începere normalizare...",
-        "norm_item_log": "[{}/{}] Normalizare: {}",
-        "success_log": "TOATE PROCESELE FINALIZATE CU SUCCES!",
-        "critical_error": "Eroare critică: {}",
-        "folder_open_error": "Nu s-a putut deschide dosarul: {}",
-        "update_start": "Actualizare motor...",
-        "update_success": "Actualizare reușită! Vă rugăm să reporniți programul.",
-        "update_error": "Eroare actualizare: {}",
-        "paste_error": "Eroare lipire: {}",
-        "download_ready": "Descărcare finalizată, conversie...",
-        "save_location": "Locație salvare: {}",
-        "folder_create_error": "Eroare: Dosarul nu există și nu poate fi creat.",
-        "download_error": "Eroare de descărcare: {}",
-        "playlist_detected": "Playlist detectat: {}",
-        "norm_error": "Eroare de normalizare: {}"
-    },
-    "hr": {
-        "title": "YT Audio Converter Pro",
-        "subtitle": "Preuzimatelj i Normalizator Studijske Kvalitete",
-        "update_btn": "🔄 Ažuriraj Motor",
-        "url_placeholder": "YouTube Video URL...",
-        "paste_btn": "ZALIJEPI",
-        "format_label": "Format:",
-        "save_to_btn": "📂 Spremi u...",
-        "quality_label": "Kvaliteta Zvuka:",
-        "smart_mode": "Pametni Način (Auto-Rezanje)",
-        "download_btn": "PREUZMI I PRETVORI",
-        "open_folder_btn": "📂 Otvori Mapu",
-        "error_no_link": "Greška: Molimo unesite poveznicu!",
-        "start_log": "Pokretanje: {} ({}, {}kbps)",
-        "smart_mode_log": "Pametni Način: UKLJUČENO (Auto-Rezanje & Meta)",
-        "download_meta_log": "Preuzimanje i obrada metapodataka...",
-        "download_fail_log": "Nije uspjelo preuzimanje datoteka.",
-        "norm_start_log": "{} datoteka preuzeto. Pokretanje normalizacije...",
-        "norm_item_log": "[{}/{}] Normalizacija: {}",
-        "success_log": "SVI PROCESI USPJEŠNO ZAVRŠENI!",
-        "critical_error": "Kritična greška: {}",
-        "folder_open_error": "Nije moguće otvoriti mapu: {}",
-        "update_start": "Ažuriranje motora...",
-        "update_success": "Ažuriranje uspješno! Molimo ponovno pokrenite program.",
-        "update_error": "Greška ažuriranja: {}",
-        "paste_error": "Greška lijepljenja: {}",
-        "download_ready": "Preuzimanje završeno, pretvaranje...",
-        "save_location": "Mjesto spremanja: {}",
-        "folder_create_error": "Greška: Mapa ne postoji i ne može se stvoriti.",
-        "download_error": "Greška pri preuzimanju: {}",
-        "playlist_detected": "Otkriven popis za reprodukciju: {}",
-        "norm_error": "Greška normalizacije: {}"
-    },
-    "tr": {
-        "title": "YT Audio Converter Pro",
-        "subtitle": "Stüdyo Kalitesinde İndirici ve Normalleştirici",
-        "update_btn": "🔄 Motoru Güncelle",
-        "url_placeholder": "YouTube Video URL...",
-        "paste_btn": "YAPIŞTIR",
-        "format_label": "Format:",
-        "save_to_btn": "📂 Şuraya Kaydet...",
-        "quality_label": "Ses Kalitesi:",
-        "smart_mode": "Akıllı Mod (Otomatik Kırpma)",
-        "download_btn": "İNDİR VE DÖNÜŞTÜR",
-        "open_folder_btn": "📂 Klasörü Aç",
-        "error_no_link": "Hata: Lütfen bir bağlantı girin!",
-        "start_log": "Başlatılıyor: {} ({}, {}kbps)",
-        "smart_mode_log": "Akıllı Mod: AÇIK (Otomatik Kırpma & Meta)",
-        "download_meta_log": "Meta veriler indiriliyor ve işleniyor...",
-        "download_fail_log": "Dosyalar indirilemedi.",
-        "norm_start_log": "{} dosya indirildi. Normalleştirme başlatılıyor...",
-        "norm_item_log": "[{}/{}] Normalleştirme: {}",
-        "success_log": "TÜM İŞLEMLER BAŞARIYLA TAMAMLANDI!",
-        "critical_error": "Kritik hata: {}",
-        "folder_open_error": "Klasör açılamadı: {}",
-        "update_start": "Motor güncelleniyor...",
-        "update_success": "Güncelleme başarılı! Lütfen programı yeniden başlatın.",
-        "update_error": "Güncelleme hatası: {}",
-        "paste_error": "Yapıştırma hatası: {}",
-        "download_ready": "İndirme tamamlandı, dönüştürülüyor...",
-        "save_location": "Kayıt yeri: {}",
-        "folder_create_error": "Hata: Klasör mevcut değil ve oluşturulamıyor.",
-        "download_error": "İndirme hatası: {}",
-        "playlist_detected": "Oynatma listesi algılandı: {}",
-        "norm_error": "Normalleştirme hatası: {}"
-    },
-    "el": {
-        "title": "YT Audio Converter Pro",
-        "subtitle": "Λήψη και Κανονικοποίηση Ποιότητας Στούντιο",
-        "update_btn": "🔄 Ενημέρωση Μηχανής",
-        "url_placeholder": "URL Βίντεο YouTube...",
-        "paste_btn": "ΕΠΙΚΟΛΛΗΣΗ",
-        "format_label": "Μορφή:",
-        "save_to_btn": "📂 Αποθήκευση σε...",
-        "quality_label": "Ποιότητα Ήχου:",
-        "smart_mode": "Έξυπνη Λειτουργία (Αυτόματη Περικοπή)",
-        "download_btn": "ΛΗΨΗ ΚΑΙ ΜΕΤΑΤΡΟΠΗ",
-        "open_folder_btn": "📂 Άνοιγμα Φακέλου",
-        "error_no_link": "Σφάλμα: Παρακαλώ εισάγετε έναν σύνδεσμο!",
-        "start_log": "Έναρξη: {} ({}, {}kbps)",
-        "smart_mode_log": "Έξυπνη Λειτουργία: ΕΝΕΡΓΗ (Αυτόματη Περικοπή & Meta)",
-        "download_meta_log": "Λήψη και επεξεργασία μεταδεδομένων...",
-        "download_fail_log": "Αποτυχία λήψης αρχείων.",
-        "norm_start_log": "{} αρχεία λήφθηκαν. Έναρξη κανονικοποίησης...",
-        "norm_item_log": "[{}/{}] Κανονικοποίηση: {}",
-        "success_log": "ΟΛΕΣ ΟΙ ΔΙΑΔΙΚΑΣΙΕΣ ΟΛΟΚΛΗΡΩΘΗΚΑΝ ΕΠΙΤΥΧΩΣ!",
-        "critical_error": "Κρίσιμο σφάλμα: {}",
-        "folder_open_error": "Αδυναμία ανοίγματος φακέλου: {}",
-        "update_start": "Ενημέρωση μηχανής...",
-        "update_success": "Η ενημέρωση ήταν επιτυχής! Παρακαλώ επανεκκινήστε το πρόγραμμα.",
-        "update_error": "Σφάλμα ενημέρωσης: {}",
-        "paste_error": "Σφάλμα επικόλλησης: {}",
-        "download_ready": "Η λήψη ολοκληρώθηκε, μετατροπή...",
-        "save_location": "Τοποθεσία αποθήκευσης: {}",
-        "folder_create_error": "Σφάλμα: Ο φάκελος δεν υπάρχει και δεν μπορεί να δημιουργηθεί.",
-        "download_error": "Σφάλμα λήψης: {}",
-        "playlist_detected": "Εντοπίστηκε λίστα αναπαραγωγής: {}",
-        "norm_error": "Σφάλμα κανονικοποίησης: {}"
-    }
+EXTRA_KEYS=['Ismétlés', 'Véletlen', 'Hangerő', 'Válassz zenét', 'Beillesztés', 'Kivágás', 'Másolás', 'Összes kijelölése', 'Frissítés', 'Hiba', 'Alaphelyzet', 'Megjelenés', 'Megszakítás', 'Készen áll', 'Kész', 'Fájlok hozzáadása', 'Mappa megnyitása', 'Várólista', 'Várólista ürítése', 'Nincs megjeleníthető zeneszám', 'Keresés cím, előadó vagy album alapján', 'Mentési mappa módosítása', 'GitHub release check', 'Feldolgozás folyamatban', 'Megszakítva / hiba', 'Nincs találat', 'Nincs azonos fájl']
+EXTRA_ROWS={'en': 'Repeat|Shuffle|Volume|Choose music|Paste|Cut|Copy|Select all|Refresh|Error|Reset|Appearance|Cancel|Ready|Done|Add files|Open folder|Queue|Clear queue|No tracks to display|Search by title, artist or album|Change destination folder|Check GitHub releases|Processing|Cancelled / error|No match|No identical files', 'de': 'Wiederholen|Zufällig|Lautstärke|Musik auswählen|Einfügen|Ausschneiden|Kopieren|Alles auswählen|Aktualisieren|Fehler|Zurücksetzen|Darstellung|Abbrechen|Bereit|Fertig|Dateien hinzufügen|Ordner öffnen|Warteschlange|Warteschlange leeren|Keine Titel vorhanden|Nach Titel, Künstler oder Album suchen|Zielordner ändern|GitHub-Versionen prüfen|Verarbeitung|Abgebrochen / Fehler|Kein Treffer|Keine identischen Dateien', 'fr': 'Répéter|Aléatoire|Volume|Choisir une musique|Coller|Couper|Copier|Tout sélectionner|Actualiser|Erreur|Réinitialiser|Apparence|Annuler|Prêt|Terminé|Ajouter des fichiers|Ouvrir le dossier|File d’attente|Vider la file|Aucun titre à afficher|Rechercher par titre, artiste ou album|Modifier le dossier de destination|Vérifier les versions GitHub|Traitement|Annulé / erreur|Aucun résultat|Aucun fichier identique', 'es': 'Repetir|Aleatorio|Volumen|Elegir música|Pegar|Cortar|Copiar|Seleccionar todo|Actualizar|Error|Restablecer|Apariencia|Cancelar|Listo|Terminado|Añadir archivos|Abrir carpeta|Cola|Vaciar cola|No hay canciones|Buscar por título, artista o álbum|Cambiar carpeta de destino|Buscar versiones de GitHub|Procesando|Cancelado / error|Sin resultados|Sin archivos idénticos', 'it': 'Ripeti|Casuale|Volume|Scegli musica|Incolla|Taglia|Copia|Seleziona tutto|Aggiorna|Errore|Ripristina|Aspetto|Annulla|Pronto|Completato|Aggiungi file|Apri cartella|Coda|Svuota coda|Nessun brano|Cerca per titolo, artista o album|Cambia cartella di destinazione|Controlla versioni GitHub|Elaborazione|Annullato / errore|Nessun risultato|Nessun file identico', 'ru': 'Повтор|Случайно|Громкость|Выберите музыку|Вставить|Вырезать|Копировать|Выбрать всё|Обновить|Ошибка|Сбросить|Оформление|Отмена|Готово|Завершено|Добавить файлы|Открыть папку|Очередь|Очистить очередь|Нет композиций|Поиск по названию, исполнителю или альбому|Изменить папку назначения|Проверить версии GitHub|Обработка|Отменено / ошибка|Нет совпадений|Нет одинаковых файлов', 'sv': 'Upprepa|Blanda|Volym|Välj musik|Klistra in|Klipp ut|Kopiera|Markera allt|Uppdatera|Fel|Återställ|Utseende|Avbryt|Redo|Klar|Lägg till filer|Öppna mapp|Kö|Töm kö|Inga låtar|Sök efter titel, artist eller album|Ändra målmapp|Kontrollera GitHub-versioner|Bearbetar|Avbruten / fel|Ingen träff|Inga identiska filer', 'no': 'Gjenta|Tilfeldig|Volum|Velg musikk|Lim inn|Klipp ut|Kopier|Velg alt|Oppdater|Feil|Tilbakestill|Utseende|Avbryt|Klar|Ferdig|Legg til filer|Åpne mappe|Kø|Tøm kø|Ingen spor|Søk etter tittel, artist eller album|Endre målmappe|Sjekk GitHub-versjoner|Behandler|Avbrutt / feil|Ingen treff|Ingen identiske filer', 'sk': 'Opakovať|Náhodne|Hlasitosť|Vyberte hudbu|Prilepiť|Vystrihnúť|Kopírovať|Vybrať všetko|Obnoviť|Chyba|Resetovať|Vzhľad|Zrušiť|Pripravené|Hotovo|Pridať súbory|Otvoriť priečinok|Front|Vyprázdniť front|Žiadne skladby|Hľadať podľa názvu, interpreta alebo albumu|Zmeniť cieľový priečinok|Skontrolovať verzie GitHub|Spracovanie|Zrušené / chyba|Bez výsledku|Žiadne identické súbory', 'ro': 'Repetare|Aleatoriu|Volum|Alege muzică|Lipește|Decupează|Copiază|Selectează tot|Actualizează|Eroare|Resetează|Aspect|Anulează|Pregătit|Finalizat|Adaugă fișiere|Deschide dosarul|Coadă|Golește coada|Nicio melodie|Caută după titlu, artist sau album|Schimbă dosarul de destinație|Verifică versiunile GitHub|Procesare|Anulat / eroare|Niciun rezultat|Niciun fișier identic', 'hr': 'Ponavljanje|Nasumično|Glasnoća|Odaberi glazbu|Zalijepi|Izreži|Kopiraj|Odaberi sve|Osvježi|Pogreška|Vrati postavke|Izgled|Odustani|Spremno|Gotovo|Dodaj datoteke|Otvori mapu|Red čekanja|Isprazni red|Nema pjesama|Traži po naslovu, izvođaču ili albumu|Promijeni odredišnu mapu|Provjeri GitHub izdanja|Obrada|Otkazano / pogreška|Nema rezultata|Nema identičnih datoteka', 'tr': 'Tekrarla|Karıştır|Ses düzeyi|Müzik seç|Yapıştır|Kes|Kopyala|Tümünü seç|Yenile|Hata|Sıfırla|Görünüm|İptal|Hazır|Tamamlandı|Dosya ekle|Klasörü aç|Kuyruk|Kuyruğu temizle|Parça yok|Başlık, sanatçı veya albüme göre ara|Hedef klasörü değiştir|GitHub sürümlerini denetle|İşleniyor|İptal edildi / hata|Sonuç yok|Aynı dosya yok', 'el': 'Επανάληψη|Τυχαία σειρά|Ένταση|Επιλογή μουσικής|Επικόλληση|Αποκοπή|Αντιγραφή|Επιλογή όλων|Ανανέωση|Σφάλμα|Επαναφορά|Εμφάνιση|Ακύρωση|Έτοιμο|Ολοκληρώθηκε|Προσθήκη αρχείων|Άνοιγμα φακέλου|Ουρά|Εκκαθάριση ουράς|Δεν υπάρχουν κομμάτια|Αναζήτηση τίτλου, καλλιτέχνη ή άλμπουμ|Αλλαγή φακέλου προορισμού|Έλεγχος εκδόσεων GitHub|Επεξεργασία|Ακυρώθηκε / σφάλμα|Κανένα αποτέλεσμα|Δεν υπάρχουν ίδια αρχεία'}
+for lang,row in EXTRA_ROWS.items():
+    assert len(row.split("|")) == len(EXTRA_KEYS)
+    TABLE[lang].update(zip(EXTRA_KEYS,row.split("|")))
+KEYS=tuple(TABLE["en"])
+
+# RC19: native translations replace legacy English fallbacks.
+LEGACY_KEYS=['Könyvtáreszközök', 'Rendszerdiagnosztika', 'Helyi hangfájl kiválasztása', 'Hangerő-normalizálás', 'Csend levágása a szélekről', 'Online zenefelismerés (hangadat küldése)', 'SponsorBlock – szakaszok eltávolítása', 'Online borítókép', 'Hozzáadás a várólistához', 'Aktuális feladat megszakítása', 'Várakozó feladatok törlése', 'Hanghullám – első 60 mp', 'Azonos fájlok keresése', '10 sávos equalizer', 'Csak a lejátszás hangját módosítja.', 'yt-dlp frissítése']
+LEGACY_ROWS={'de': 'Bibliothekswerkzeuge|Systemdiagnose|Lokale Audiodatei auswählen|Lautstärke normalisieren|Stille an den Rändern entfernen|Online-Musikerkennung (sendet Audiodaten)|SponsorBlock – Abschnitte entfernen|Online-Cover|Zur Warteschlange hinzufügen|Aktuellen Auftrag abbrechen|Wartende Aufträge löschen|Wellenform – erste 60 Sekunden|Identische Dateien suchen|10-Band-Equalizer|Ändert nur die Wiedergabe.|yt-dlp aktualisieren', 'fr': 'Outils de bibliothèque|Diagnostic système|Choisir un fichier audio local|Normaliser le volume|Supprimer le silence aux extrémités|Reconnaissance en ligne (envoi audio)|SponsorBlock – supprimer les segments|Pochette en ligne|Ajouter à la file|Annuler la tâche actuelle|Supprimer les tâches en attente|Onde – 60 premières secondes|Trouver les fichiers identiques|Égaliseur 10 bandes|Modifie uniquement la lecture.|Mettre à jour yt-dlp', 'es': 'Herramientas de biblioteca|Diagnóstico del sistema|Seleccionar audio local|Normalizar volumen|Recortar silencio en los extremos|Reconocimiento en línea (envía audio)|SponsorBlock – eliminar segmentos|Portada en línea|Añadir a la cola|Cancelar tarea actual|Eliminar tareas pendientes|Onda – primeros 60 segundos|Buscar archivos idénticos|Ecualizador de 10 bandas|Solo modifica la reproducción.|Actualizar yt-dlp', 'it': 'Strumenti libreria|Diagnostica di sistema|Seleziona audio locale|Normalizza volume|Rimuovi silenzio ai bordi|Riconoscimento online (invia audio)|SponsorBlock – rimuovi segmenti|Copertina online|Aggiungi alla coda|Annulla attività corrente|Elimina attività in attesa|Forma d’onda – primi 60 secondi|Trova file identici|Equalizzatore a 10 bande|Modifica solo la riproduzione.|Aggiorna yt-dlp', 'ru': 'Инструменты медиатеки|Диагностика системы|Выбрать локальный аудиофайл|Нормализация громкости|Удалить тишину по краям|Онлайн-распознавание (отправка аудио)|SponsorBlock – удалить сегменты|Обложка онлайн|Добавить в очередь|Отменить текущую задачу|Удалить ожидающие задачи|Осциллограмма – первые 60 секунд|Найти одинаковые файлы|10-полосный эквалайзер|Влияет только на воспроизведение.|Обновить yt-dlp', 'sv': 'Biblioteksverktyg|Systemdiagnostik|Välj lokal ljudfil|Normalisera ljudstyrka|Trimma tystnad i ändarna|Musikigenkänning online (skickar ljud)|SponsorBlock – ta bort segment|Omslag online|Lägg till i kön|Avbryt aktuell uppgift|Ta bort väntande uppgifter|Vågform – första 60 sekunderna|Hitta identiska filer|10-bands equalizer|Påverkar bara uppspelning.|Uppdatera yt-dlp', 'no': 'Bibliotekverktøy|Systemdiagnostikk|Velg lokal lydfil|Normaliser lydstyrke|Fjern stillhet i endene|Musikkgjenkjenning på nett (sender lyd)|SponsorBlock – fjern segmenter|Omslag på nett|Legg til i kø|Avbryt gjeldende oppgave|Slett ventende oppgaver|Bølgeform – første 60 sekunder|Finn identiske filer|10-bånds equalizer|Påvirker bare avspilling.|Oppdater yt-dlp', 'sk': 'Nástroje knižnice|Diagnostika systému|Vybrať miestny zvukový súbor|Normalizovať hlasitosť|Odstrániť ticho na okrajoch|Online rozpoznávanie (odosiela zvuk)|SponsorBlock – odstrániť úseky|Online obal|Pridať do frontu|Zrušiť aktuálnu úlohu|Odstrániť čakajúce úlohy|Priebeh vlny – prvých 60 sekúnd|Nájsť identické súbory|10-pásmový ekvalizér|Mení iba prehrávanie.|Aktualizovať yt-dlp', 'ro': 'Instrumente bibliotecă|Diagnosticare sistem|Selectează fișier audio local|Normalizează volumul|Elimină tăcerea de la capete|Recunoaștere online (trimite audio)|SponsorBlock – elimină segmente|Copertă online|Adaugă la coadă|Anulează sarcina curentă|Șterge sarcinile în așteptare|Undă – primele 60 de secunde|Găsește fișiere identice|Egalizator cu 10 benzi|Modifică doar redarea.|Actualizează yt-dlp', 'hr': 'Alati biblioteke|Dijagnostika sustava|Odaberi lokalnu audio datoteku|Normaliziraj glasnoću|Ukloni tišinu na rubovima|Mrežno prepoznavanje (šalje zvuk)|SponsorBlock – ukloni segmente|Mrežni omot|Dodaj u red|Otkaži trenutni zadatak|Izbriši zadatke na čekanju|Valni oblik – prvih 60 sekundi|Pronađi identične datoteke|10-pojasni ekvilizator|Mijenja samo reprodukciju.|Ažuriraj yt-dlp', 'tr': 'Kitaplık araçları|Sistem tanılama|Yerel ses dosyası seç|Ses düzeyini normalleştir|Uçlardaki sessizliği kes|Çevrimiçi tanıma (ses gönderir)|SponsorBlock – bölümleri kaldır|Çevrimiçi kapak|Kuyruğa ekle|Geçerli görevi iptal et|Bekleyen görevleri sil|Dalga biçimi – ilk 60 saniye|Aynı dosyaları bul|10 bantlı ekolayzer|Yalnızca oynatmayı değiştirir.|yt-dlp güncelle', 'el': 'Εργαλεία βιβλιοθήκης|Διαγνωστικά συστήματος|Επιλογή τοπικού αρχείου ήχου|Κανονικοποίηση έντασης|Αφαίρεση σιωπής στα άκρα|Διαδικτυακή αναγνώριση (αποστολή ήχου)|SponsorBlock – αφαίρεση τμημάτων|Διαδικτυακό εξώφυλλο|Προσθήκη στην ουρά|Ακύρωση τρέχουσας εργασίας|Διαγραφή εκκρεμών εργασιών|Κυματομορφή – πρώτα 60 δευτερόλεπτα|Εύρεση ίδιων αρχείων|Ισοσταθμιστής 10 ζωνών|Επηρεάζει μόνο την αναπαραγωγή.|Ενημέρωση yt-dlp'}
+for lang, row in LEGACY_ROWS.items():
+    assert len(row.split("|")) == len(LEGACY_KEYS)
+    TABLE[lang].update(zip(LEGACY_KEYS,row.split("|")))
+
+# RC20: interface headings, dialogs and queue status.
+UI_KEYS = 'Online letöltés és helyi hangfájlok feldolgozása|01  /  Hangforrás|YouTube URL vagy helyi fájl|02  /  Hangbeállítások|03  /  Mentés és feldolgozás|Megjelenés, mentési hely és teljesítmény|FFmpeg szálak|Letöltési töredékek|Függőségek, verziók és karbantartás|Zenelejátszó • beágyazott metaadatok|Hanghullám és azonos fájlok ellenőrzése|Valós idejű lejátszási hangszínszabályozás|Adj meg egy linket vagy válassz fájlt.|A várólista megtelt (100 feladat).|Törlöd a várakozó feladatokat?|Várakozik: {count}|Várólistához adva: |Zenefelismerés|Frissítés kész. Indítsd újra a programot.|A yt-dlp frissítése a PyPI csomagtárból? A módosítás újraindítás után érvényes.'.split('|')
+UI_ROWS = {
+'en':'Online downloads and local audio processing|01  /  Audio source|YouTube URL or local file|02  /  Audio settings|03  /  Save and process|Appearance, destination and performance|FFmpeg threads|Download fragments|Dependencies, versions and maintenance|Music player • embedded metadata|Waveform and duplicate file checks|Real-time playback equalization|Enter a link or select a file.|Queue is full (100 jobs).|Delete pending jobs?|Waiting: {count}|Added to queue: |Music recognition|Update complete. Restart the application.|Update yt-dlp from PyPI? Changes take effect after restart.',
+'de':'Online-Downloads und lokale Audioverarbeitung|01  /  Audioquelle|YouTube-URL oder lokale Datei|02  /  Audioeinstellungen|03  /  Speichern und verarbeiten|Darstellung, Zielordner und Leistung|FFmpeg-Threads|Download-Fragmente|Abhängigkeiten, Versionen und Wartung|Musikplayer • eingebettete Metadaten|Wellenform und Dateiduplikate prüfen|Echtzeit-Klangregelung|Link eingeben oder Datei auswählen.|Warteschlange voll (100 Aufträge).|Wartende Aufträge löschen?|Wartend: {count}|Zur Warteschlange hinzugefügt: |Musikerkennung|Update fertig. Programm neu starten.|yt-dlp über PyPI aktualisieren? Änderungen gelten nach Neustart.',
+'fr':'Téléchargements et traitement audio local|01  /  Source audio|URL YouTube ou fichier local|02  /  Réglages audio|03  /  Enregistrer et traiter|Apparence, destination et performances|Threads FFmpeg|Fragments de téléchargement|Dépendances, versions et maintenance|Lecteur musical • métadonnées intégrées|Onde et recherche de doublons|Égalisation en temps réel|Saisissez un lien ou choisissez un fichier.|File pleine (100 tâches).|Supprimer les tâches en attente ?|En attente : {count}|Ajouté à la file : |Reconnaissance musicale|Mise à jour terminée. Redémarrez le logiciel.|Mettre à jour yt-dlp depuis PyPI ? Effet après redémarrage.',
+'es':'Descargas y procesamiento de audio local|01  /  Fuente de audio|URL de YouTube o archivo local|02  /  Ajustes de audio|03  /  Guardar y procesar|Aspecto, destino y rendimiento|Hilos de FFmpeg|Fragmentos de descarga|Dependencias, versiones y mantenimiento|Reproductor • metadatos integrados|Onda y comprobación de duplicados|Ecualización en tiempo real|Introduce un enlace o selecciona un archivo.|Cola llena (100 tareas).|¿Eliminar tareas pendientes?|En espera: {count}|Añadido a la cola: |Reconocimiento musical|Actualización completa. Reinicia la aplicación.|¿Actualizar yt-dlp desde PyPI? Se aplica al reiniciar.',
+'it':'Download e elaborazione audio locale|01  /  Sorgente audio|URL YouTube o file locale|02  /  Impostazioni audio|03  /  Salva ed elabora|Aspetto, destinazione e prestazioni|Thread FFmpeg|Frammenti di download|Dipendenze, versioni e manutenzione|Lettore musicale • metadati incorporati|Forma d’onda e controllo duplicati|Equalizzazione in tempo reale|Inserisci un link o scegli un file.|Coda piena (100 attività).|Eliminare le attività in attesa?|In attesa: {count}|Aggiunto alla coda: |Riconoscimento musicale|Aggiornamento completato. Riavvia il programma.|Aggiornare yt-dlp da PyPI? Modifiche attive al riavvio.',
+'ru':'Загрузки и обработка локального аудио|01  /  Источник звука|URL YouTube или локальный файл|02  /  Настройки звука|03  /  Сохранение и обработка|Оформление, папка и производительность|Потоки FFmpeg|Фрагменты загрузки|Зависимости, версии и обслуживание|Плеер • встроенные метаданные|Осциллограмма и поиск дубликатов|Эквалайзер в реальном времени|Введите ссылку или выберите файл.|Очередь заполнена (100 задач).|Удалить ожидающие задачи?|Ожидают: {count}|Добавлено в очередь: |Распознавание музыки|Обновление завершено. Перезапустите программу.|Обновить yt-dlp из PyPI? Изменения после перезапуска.',
+'sv':'Nedladdning och lokal ljudbearbetning|01  /  Ljudkälla|YouTube-URL eller lokal fil|02  /  Ljudinställningar|03  /  Spara och bearbeta|Utseende, målmapp och prestanda|FFmpeg-trådar|Nedladdningsfragment|Beroenden, versioner och underhåll|Musikspelare • inbäddade metadata|Vågform och dubblettkontroll|Equalizer i realtid|Ange en länk eller välj en fil.|Kön är full (100 uppgifter).|Ta bort väntande uppgifter?|Väntar: {count}|Tillagd i kön: |Musikigenkänning|Uppdatering klar. Starta om programmet.|Uppdatera yt-dlp från PyPI? Gäller efter omstart.',
+'no':'Nedlasting og lokal lydbehandling|01  /  Lydkilde|YouTube-URL eller lokal fil|02  /  Lydinnstillinger|03  /  Lagre og behandle|Utseende, målmappe og ytelse|FFmpeg-tråder|Nedlastingsfragmenter|Avhengigheter, versjoner og vedlikehold|Musikkspiller • innebygde metadata|Bølgeform og duplikatkontroll|Equalizer i sanntid|Angi en lenke eller velg en fil.|Køen er full (100 oppgaver).|Slette ventende oppgaver?|Venter: {count}|Lagt til i kø: |Musikkgjenkjenning|Oppdatering ferdig. Start programmet på nytt.|Oppdatere yt-dlp fra PyPI? Gjelder etter omstart.',
+'sk':'Sťahovanie a spracovanie miestneho zvuku|01  /  Zdroj zvuku|URL YouTube alebo miestny súbor|02  /  Nastavenia zvuku|03  /  Uložiť a spracovať|Vzhľad, cieľ a výkon|Vlákna FFmpeg|Fragmenty sťahovania|Závislosti, verzie a údržba|Prehrávač • vložené metadáta|Priebeh vlny a kontrola duplikátov|Ekvalizér v reálnom čase|Zadajte odkaz alebo vyberte súbor.|Front je plný (100 úloh).|Odstrániť čakajúce úlohy?|Čaká: {count}|Pridané do frontu: |Rozpoznávanie hudby|Aktualizácia hotová. Reštartujte program.|Aktualizovať yt-dlp z PyPI? Platí po reštarte.',
+'ro':'Descărcări și procesare audio locală|01  /  Sursă audio|URL YouTube sau fișier local|02  /  Setări audio|03  /  Salvare și procesare|Aspect, destinație și performanță|Fire FFmpeg|Fragmente de descărcare|Dependențe, versiuni și întreținere|Player muzical • metadate integrate|Undă și verificarea duplicatelor|Egalizare în timp real|Introdu un link sau alege un fișier.|Coada este plină (100 sarcini).|Ștergi sarcinile în așteptare?|În așteptare: {count}|Adăugat la coadă: |Recunoaștere muzicală|Actualizare finalizată. Repornește aplicația.|Actualizezi yt-dlp din PyPI? Efect după repornire.',
+'hr':'Preuzimanje i lokalna obrada zvuka|01  /  Izvor zvuka|YouTube URL ili lokalna datoteka|02  /  Postavke zvuka|03  /  Spremi i obradi|Izgled, odredište i performanse|FFmpeg dretve|Fragmenti preuzimanja|Ovisnosti, verzije i održavanje|Glazbeni reproduktor • ugrađeni metapodaci|Valni oblik i provjera duplikata|Ekvilizacija u stvarnom vremenu|Unesi poveznicu ili odaberi datoteku.|Red je pun (100 zadataka).|Izbrisati zadatke na čekanju?|Čeka: {count}|Dodano u red: |Prepoznavanje glazbe|Ažuriranje gotovo. Ponovno pokreni program.|Ažurirati yt-dlp iz PyPI-ja? Vrijedi nakon ponovnog pokretanja.',
 }
+UI_ROWS['tr']='Çevrimiçi indirme ve yerel ses işleme|01  /  Ses kaynağı|YouTube URL veya yerel dosya|02  /  Ses ayarları|03  /  Kaydet ve işle|Görünüm, hedef ve performans|FFmpeg iş parçacıkları|İndirme parçaları|Bağımlılıklar, sürümler ve bakım|Müzik çalar • gömülü meta veriler|Dalga biçimi ve kopya denetimi|Gerçek zamanlı ekolayzer|Bağlantı gir veya dosya seç.|Kuyruk dolu (100 görev).|Bekleyen görevler silinsin mi?|Bekleyen: {count}|Kuyruğa eklendi: |Müzik tanıma|Güncelleme tamamlandı. Uygulamayı yeniden başlat.|yt-dlp PyPI üzerinden güncellensin mi? Yeniden başlatınca geçerli.'
+UI_ROWS['el']='Λήψεις και τοπική επεξεργασία ήχου|01  /  Πηγή ήχου|URL YouTube ή τοπικό αρχείο|02  /  Ρυθμίσεις ήχου|03  /  Αποθήκευση και επεξεργασία|Εμφάνιση, προορισμός και απόδοση|Νήματα FFmpeg|Τμήματα λήψης|Εξαρτήσεις, εκδόσεις και συντήρηση|Αναπαραγωγή • ενσωματωμένα μεταδεδομένα|Κυματομορφή και έλεγχος διπλοτύπων|Ισοστάθμιση σε πραγματικό χρόνο|Εισαγάγετε σύνδεσμο ή επιλέξτε αρχείο.|Η ουρά είναι πλήρης (100 εργασίες).|Διαγραφή εκκρεμών εργασιών;|Αναμονή: {count}|Προστέθηκε στην ουρά: |Αναγνώριση μουσικής|Η ενημέρωση ολοκληρώθηκε. Επανεκκινήστε την εφαρμογή.|Ενημέρωση yt-dlp από PyPI; Ισχύει μετά την επανεκκίνηση.'
+for lang,row in UI_ROWS.items():
+    assert len(row.split('|')) == len(UI_KEYS), lang
+    TABLE[lang].update(zip(UI_KEYS,row.split('|')))
+KEYS=tuple(TABLE['en'])
+PLAYER_KEYS=['Mini lejátszó','Teljes képernyő','Spektrum','Bezárás']
+PLAYER_ROWS={'en':'Mini player|Fullscreen|Spectrum|Close','de':'Miniplayer|Vollbild|Spektrum|Schließen','fr':'Mini lecteur|Plein écran|Spectre|Fermer','es':'Minirreproductor|Pantalla completa|Espectro|Cerrar','it':'Mini lettore|Schermo intero|Spettro|Chiudi','ru':'Мини-плеер|Полный экран|Спектр|Закрыть','sv':'Minispelare|Helskärm|Spektrum|Stäng','no':'Minispiller|Fullskjerm|Spektrum|Lukk','sk':'Mini prehrávač|Celá obrazovka|Spektrum|Zavrieť','ro':'Mini player|Ecran complet|Spectru|Închide','hr':'Mini reproduktor|Cijeli zaslon|Spektar|Zatvori','tr':'Mini oynatıcı|Tam ekran|Spektrum|Kapat','el':'Μίνι αναπαραγωγή|Πλήρης οθόνη|Φάσμα|Κλείσιμο'}
+for lang,row in PLAYER_ROWS.items(): TABLE[lang].update(zip(PLAYER_KEYS,row.split('|')))
+KEYS=tuple(TABLE['en'])
+
+VISUAL_ROWS={"en":"Waveform|Radial spectrum","de":"Wellenform|Kreisspektrum","fr":"Forme d’onde|Spectre radial","es":"Forma de onda|Espectro radial","it":"Forma d’onda|Spettro radiale","ru":"Осциллограмма|Круговой спектр","sv":"Vågform|Cirkelspektrum","no":"Bølgeform|Sirkelspektrum","sk":"Priebeh vlny|Kruhové spektrum","ro":"Formă de undă|Spectru radial","hr":"Valni oblik|Kružni spektar","tr":"Dalga biçimi|Dairesel spektrum","el":"Κυματομορφή|Κυκλικό φάσμα"}
+for lang,row in VISUAL_ROWS.items(): TABLE[lang].update(zip(["Hullámforma","Körspektrum"],row.split("|")))
+KEYS=tuple(TABLE["en"])
+
+EQ_KEYS=('Automatikus jelszint','Hangprofilok','Semleges','Basszus','Rock','Elektronikus','Énekhang','Előerősítés')
+EQ_ROWS={
+'en':'Automatic gain|Sound presets|Flat|Bass|Rock|Electronic|Vocals|Preamp',
+'de':'Automatischer Pegel|Klangprofile|Neutral|Bass|Rock|Elektronisch|Gesang|Vorverstärkung',
+'fr':'Gain automatique|Profils sonores|Neutre|Basses|Rock|Électronique|Voix|Préampli',
+'es':'Ganancia automática|Perfiles de sonido|Plano|Graves|Rock|Electrónica|Voces|Preamplificación',
+'it':'Guadagno automatico|Profili audio|Neutro|Bassi|Rock|Elettronica|Voce|Preamplificazione',
+'ru':'Автоуровень|Профили звука|Нейтральный|Бас|Рок|Электроника|Вокал|Предусиление',
+'sv':'Automatisk nivå|Ljudprofiler|Neutral|Bas|Rock|Elektroniskt|Sång|Förförstärkning',
+'no':'Automatisk nivå|Lydprofiler|Nøytral|Bass|Rock|Elektronisk|Vokal|Forforsterkning',
+'sk':'Automatická úroveň|Zvukové profily|Neutrálny|Basy|Rock|Elektronická|Spev|Predzosilnenie',
+'ro':'Nivel automat|Profiluri audio|Neutru|Bas|Rock|Electronică|Voce|Preamplificare',
+'hr':'Automatska razina|Zvučni profili|Neutralno|Bas|Rock|Elektronička|Vokal|Pretpojačanje',
+'tr':'Otomatik kazanç|Ses profilleri|Düz|Bas|Rock|Elektronik|Vokal|Ön kazanç',
+'el':'Αυτόματη στάθμη|Προφίλ ήχου|Ουδέτερο|Μπάσα|Ροκ|Ηλεκτρονική|Φωνητικά|Προενίσχυση'}
+for lang,row in EQ_ROWS.items():
+    assert len(row.split('|'))==len(EQ_KEYS)
+    TABLE[lang].update(zip(EQ_KEYS,row.split('|')))
+KEYS=tuple(TABLE['en'])
+for lang,word in zip(LANGUAGES,('Zeneszámok','Tracks','Titel','Titres','Canciones','Brani','Треки','Låtar','Spor','Skladby','Piese','Pjesme','Parçalar','Κομμάτια')):
+    if lang!='hu': TABLE[lang]['Zeneszámok']=word
+KEYS=tuple(TABLE['en'])
+for lang,word in {'en':'Keep the mini player running?','de':'Miniplayer weiterlaufen lassen?','fr':'Garder le mini lecteur actif ?','es':'¿Mantener el minirreproductor activo?','it':'Lasciare attivo il mini lettore?','ru':'Оставить мини-плеер включённым?','sv':'Fortsätta köra minispelaren?','no':'La minispilleren fortsette?','sk':'Nechať mini prehrávač spustený?','ro':'Menții mini playerul activ?','hr':'Ostaviti mini reproduktor aktivnim?','tr':'Mini oynatıcı çalışmaya devam etsin mi?','el':'Να συνεχίσει η μίνι αναπαραγωγή;'}.items(): TABLE[lang]['Fusson tovább a mini lejátszó?']=word
+KEYS=tuple(TABLE['en'])
+
+for lang,word in {'en': 'Open main window', 'de': 'Hauptfenster öffnen', 'fr': 'Ouvrir la fenêtre principale', 'es': 'Abrir ventana principal', 'it': 'Apri finestra principale', 'ru': 'Открыть главное окно', 'sv': 'Öppna huvudfönstret', 'no': 'Åpne hovedvinduet', 'sk': 'Otvoriť hlavné okno', 'ro': 'Deschide fereastra principală', 'hr': 'Otvori glavni prozor', 'tr': 'Ana pencereyi aç', 'el': 'Άνοιγμα κύριου παραθύρου'}.items(): TABLE[lang]['Főablak megnyitása']=word
+KEYS=tuple(TABLE['en'])
+CONVERTER_KEYS=('Univerzális','Hatékony','Tömörítetlen','Veszteségmentes','Modern kodek','Feldolgozási napló','MPEG-4','Vorbis')
+CONVERTER_ROWS={
+'en':'Universal|Efficient|Uncompressed|Lossless|Modern codec|Processing log',
+'de':'Universell|Effizient|Unkomprimiert|Verlustfrei|Moderner Codec|Verarbeitungsprotokoll',
+'fr':'Universel|Efficace|Non compressé|Sans perte|Codec moderne|Journal de traitement',
+'es':'Universal|Eficiente|Sin comprimir|Sin pérdida|Códec moderno|Registro de procesamiento',
+'it':'Universale|Efficiente|Non compresso|Senza perdita|Codec moderno|Registro elaborazione',
+'ru':'Универсальный|Эффективный|Без сжатия|Без потерь|Современный кодек|Журнал обработки',
+'sv':'Universell|Effektiv|Okomprimerad|Förlustfri|Modern kodek|Bearbetningslogg',
+'no':'Universell|Effektiv|Ukomprimert|Tapsfri|Moderne kodek|Behandlingslogg',
+'sk':'Univerzálny|Efektívny|Nekomprimovaný|Bezstratový|Moderný kodek|Denník spracovania',
+'ro':'Universal|Eficient|Necomprimat|Fără pierderi|Codec modern|Jurnal de procesare',
+'hr':'Univerzalan|Učinkovit|Nekomprimiran|Bez gubitaka|Moderni kodek|Dnevnik obrade',
+'tr':'Evrensel|Verimli|Sıkıştırılmamış|Kayıpsız|Modern kodek|İşlem günlüğü',
+'el':'Καθολικό|Αποδοτικό|Ασυμπίεστο|Χωρίς απώλειες|Σύγχρονος κωδικοποιητής|Αρχείο επεξεργασίας'}
+for lang,row in CONVERTER_ROWS.items(): TABLE[lang].update(zip(CONVERTER_KEYS,row.split('|')+['MPEG-4','Vorbis']))
+KEYS=tuple(TABLE['en'])
+for lang in TABLE:
+    TABLE[lang].update(dict(zip(('Egyenletes hangerő','Üres szakaszok eltávolítása','Hangadat küldése az azonosításhoz','Nem zenei szakaszok eltávolítása','Albumborító automatikus keresése'),('Consistent loudness','Remove silent edges','Send audio for identification','Remove non-music segments','Automatically find album artwork'))))
+KEYS=tuple(TABLE['en'])
+
+RELEASE_KEYS=['Általános', 'Adatvédelem', 'Névjegy', 'Általános beállítások', 'Világos', 'Sötét', 'Rendszer', 'Alapértelmezett értékek', 'Beállítások mentése', 'Mégse', 'Mappa módosítása', 'Automatikus lejátszás', 'Értesítések', 'Mini lejátszó indítása', 'Utolsó munkamenet visszaállítása', 'További beállítások', 'Processzor', 'Memória', 'Tárhely', 'Hőmérséklet', 'Verzió', 'Kiadás', 'Fejlesztő', 'Alkalmazás', 'Architektúra', 'Operációs rendszer', 'Összes', 'Hangmotorok', 'Könyvtárak', 'Indítás', 'Ellenőrzés', 'Exportálás', 'Rendszernapló', 'Rendszerinformációk', 'Karbantartási központ', 'Motorok és függőségek', 'Élő rendszerterhelés', 'Teljes rendszerellenőrzés', 'Alkalmazásfrissítés', 'Diagnosztikai jelentés', 'Hangfájlok', 'Alapértelmezett mentési mappa']
+RELEASE_ROWS={'en': 'General|Privacy|About|General settings|Light|Dark|System|Defaults|Save settings|Cancel|Change folder|Autoplay|Notifications|Start mini player|Restore last session|More settings|Processor|Memory|Storage|Temperature|Version|Edition|Developer|Application|Architecture|Operating system|All|Audio engines|Libraries|Start|Check|Export|System log|System information|Maintenance center|Engines and dependencies|Live system load|Full system check|Application update|Diagnostic report|Audio files|Default destination folder', 'de': 'Allgemein|Datenschutz|Über|Allgemeine Einstellungen|Hell|Dunkel|System|Standardwerte|Einstellungen speichern|Abbrechen|Ordner ändern|Automatische Wiedergabe|Benachrichtigungen|Miniplayer starten|Letzte Sitzung wiederherstellen|Weitere Einstellungen|Prozessor|Speicher|Datenträger|Temperatur|Version|Edition|Entwickler|Anwendung|Architektur|Betriebssystem|Alle|Audio-Engines|Bibliotheken|Starten|Prüfen|Exportieren|Systemprotokoll|Systeminformationen|Wartungszentrum|Engines und Abhängigkeiten|Systemlast live|Vollständige Systemprüfung|Anwendungsupdate|Diagnosebericht|Audiodateien|Standardzielordner', 'fr': 'Général|Confidentialité|À propos|Paramètres généraux|Clair|Sombre|Système|Valeurs par défaut|Enregistrer|Annuler|Changer de dossier|Lecture automatique|Notifications|Démarrer le mini lecteur|Restaurer la dernière session|Autres paramètres|Processeur|Mémoire|Stockage|Température|Version|Édition|Développeur|Application|Architecture|Système d’exploitation|Tout|Moteurs audio|Bibliothèques|Démarrer|Vérifier|Exporter|Journal système|Informations système|Centre de maintenance|Moteurs et dépendances|Charge système en direct|Vérification complète|Mise à jour|Rapport de diagnostic|Fichiers audio|Dossier de destination par défaut', 'es': 'General|Privacidad|Acerca de|Ajustes generales|Claro|Oscuro|Sistema|Valores predeterminados|Guardar ajustes|Cancelar|Cambiar carpeta|Reproducción automática|Notificaciones|Iniciar minirreproductor|Restaurar última sesión|Más ajustes|Procesador|Memoria|Almacenamiento|Temperatura|Versión|Edición|Desarrollador|Aplicación|Arquitectura|Sistema operativo|Todos|Motores de audio|Bibliotecas|Iniciar|Comprobar|Exportar|Registro del sistema|Información del sistema|Centro de mantenimiento|Motores y dependencias|Carga del sistema en vivo|Comprobación completa|Actualizar aplicación|Informe de diagnóstico|Archivos de audio|Carpeta de destino predeterminada', 'it': 'Generale|Privacy|Informazioni|Impostazioni generali|Chiaro|Scuro|Sistema|Valori predefiniti|Salva impostazioni|Annulla|Cambia cartella|Riproduzione automatica|Notifiche|Avvia mini lettore|Ripristina ultima sessione|Altre impostazioni|Processore|Memoria|Archiviazione|Temperatura|Versione|Edizione|Sviluppatore|Applicazione|Architettura|Sistema operativo|Tutti|Motori audio|Librerie|Avvia|Verifica|Esporta|Registro di sistema|Informazioni di sistema|Centro manutenzione|Motori e dipendenze|Carico di sistema in tempo reale|Verifica completa|Aggiornamento applicazione|Rapporto diagnostico|File audio|Cartella di destinazione predefinita', 'ru': 'Общие|Конфиденциальность|О программе|Общие настройки|Светлая|Тёмная|Системная|По умолчанию|Сохранить настройки|Отмена|Изменить папку|Автовоспроизведение|Уведомления|Запуск мини-плеера|Восстановить сеанс|Другие настройки|Процессор|Память|Хранилище|Температура|Версия|Редакция|Разработчик|Приложение|Архитектура|Операционная система|Все|Аудиодвижки|Библиотеки|Запуск|Проверить|Экспорт|Журнал системы|Сведения о системе|Центр обслуживания|Движки и зависимости|Нагрузка системы|Полная проверка|Обновление приложения|Отчёт диагностики|Аудиофайлы|Папка назначения по умолчанию', 'sv': 'Allmänt|Integritet|Om|Allmänna inställningar|Ljus|Mörk|System|Standardvärden|Spara inställningar|Avbryt|Byt mapp|Automatisk uppspelning|Aviseringar|Starta minispelare|Återställ senaste session|Fler inställningar|Processor|Minne|Lagring|Temperatur|Version|Utgåva|Utvecklare|Program|Arkitektur|Operativsystem|Alla|Ljudmotorer|Bibliotek|Starta|Kontrollera|Exportera|Systemlogg|Systeminformation|Underhållscenter|Motorer och beroenden|Systembelastning live|Fullständig systemkontroll|Programuppdatering|Diagnostikrapport|Ljudfiler|Standardmålmapp', 'no': 'Generelt|Personvern|Om|Generelle innstillinger|Lys|Mørk|System|Standardverdier|Lagre innstillinger|Avbryt|Endre mappe|Automatisk avspilling|Varsler|Start minispiller|Gjenopprett siste økt|Flere innstillinger|Prosessor|Minne|Lagring|Temperatur|Versjon|Utgave|Utvikler|Program|Arkitektur|Operativsystem|Alle|Lydmotorer|Biblioteker|Start|Kontroller|Eksporter|Systemlogg|Systeminformasjon|Vedlikeholdssenter|Motorer og avhengigheter|Systembelastning i sanntid|Full systemkontroll|Programoppdatering|Diagnoserapport|Lydfiler|Standard målmappe', 'sk': 'Všeobecné|Súkromie|O aplikácii|Všeobecné nastavenia|Svetlý|Tmavý|Systém|Predvolené hodnoty|Uložiť nastavenia|Zrušiť|Zmeniť priečinok|Automatické prehrávanie|Oznámenia|Spustiť miniprehrávač|Obnoviť poslednú reláciu|Ďalšie nastavenia|Procesor|Pamäť|Úložisko|Teplota|Verzia|Edícia|Vývojár|Aplikácia|Architektúra|Operačný systém|Všetko|Zvukové motory|Knižnice|Spustiť|Skontrolovať|Exportovať|Systémový denník|Informácie o systéme|Centrum údržby|Motory a závislosti|Zaťaženie systému naživo|Úplná kontrola systému|Aktualizácia aplikácie|Diagnostická správa|Zvukové súbory|Predvolený cieľový priečinok', 'ro': 'General|Confidențialitate|Despre|Setări generale|Luminos|Întunecat|Sistem|Valori implicite|Salvează setările|Anulează|Schimbă dosarul|Redare automată|Notificări|Pornește mini playerul|Restabilește ultima sesiune|Alte setări|Procesor|Memorie|Stocare|Temperatură|Versiune|Ediție|Dezvoltator|Aplicație|Arhitectură|Sistem de operare|Toate|Motoare audio|Biblioteci|Pornește|Verifică|Exportă|Jurnal de sistem|Informații sistem|Centru de întreținere|Motoare și dependențe|Sarcina sistemului în timp real|Verificare completă|Actualizare aplicație|Raport de diagnostic|Fișiere audio|Dosar de destinație implicit', 'hr': 'Općenito|Privatnost|O programu|Opće postavke|Svijetlo|Tamno|Sustav|Zadane vrijednosti|Spremi postavke|Odustani|Promijeni mapu|Automatska reprodukcija|Obavijesti|Pokreni mini reproduktor|Vrati posljednju sesiju|Dodatne postavke|Procesor|Memorija|Pohrana|Temperatura|Verzija|Izdanje|Razvojni programer|Aplikacija|Arhitektura|Operacijski sustav|Sve|Zvučni pogoni|Biblioteke|Pokreni|Provjeri|Izvezi|Dnevnik sustava|Informacije o sustavu|Centar održavanja|Pogoni i ovisnosti|Opterećenje sustava uživo|Potpuna provjera sustava|Ažuriranje aplikacije|Dijagnostičko izvješće|Zvučne datoteke|Zadana odredišna mapa', 'tr': 'Genel|Gizlilik|Hakkında|Genel ayarlar|Açık|Koyu|Sistem|Varsayılanlar|Ayarları kaydet|İptal|Klasörü değiştir|Otomatik oynatma|Bildirimler|Mini oynatıcıyı başlat|Son oturumu geri yükle|Diğer ayarlar|İşlemci|Bellek|Depolama|Sıcaklık|Sürüm|Sürüm türü|Geliştirici|Uygulama|Mimari|İşletim sistemi|Tümü|Ses motorları|Kitaplıklar|Başlat|Denetle|Dışa aktar|Sistem günlüğü|Sistem bilgileri|Bakım merkezi|Motorlar ve bağımlılıklar|Canlı sistem yükü|Tam sistem denetimi|Uygulama güncellemesi|Tanılama raporu|Ses dosyaları|Varsayılan hedef klasör', 'el': 'Γενικά|Απόρρητο|Σχετικά|Γενικές ρυθμίσεις|Φωτεινό|Σκοτεινό|Σύστημα|Προεπιλογές|Αποθήκευση ρυθμίσεων|Ακύρωση|Αλλαγή φακέλου|Αυτόματη αναπαραγωγή|Ειδοποιήσεις|Εκκίνηση μικρού προγράμματος αναπαραγωγής|Επαναφορά τελευταίας συνεδρίας|Περισσότερες ρυθμίσεις|Επεξεργαστής|Μνήμη|Αποθήκευση|Θερμοκρασία|Έκδοση|Τύπος έκδοσης|Προγραμματιστής|Εφαρμογή|Αρχιτεκτονική|Λειτουργικό σύστημα|Όλα|Μηχανές ήχου|Βιβλιοθήκες|Έναρξη|Έλεγχος|Εξαγωγή|Αρχείο συστήματος|Πληροφορίες συστήματος|Κέντρο συντήρησης|Μηχανές και εξαρτήσεις|Ζωντανό φορτίο συστήματος|Πλήρης έλεγχος συστήματος|Ενημέρωση εφαρμογής|Διαγνωστική αναφορά|Αρχεία ήχου|Προεπιλεγμένος φάκελος προορισμού'}
+for lang,row in RELEASE_ROWS.items(): TABLE[lang].update(zip(RELEASE_KEYS,row.split("|")))
+KEYS=tuple(TABLE["en"])
+
+FINAL_KEYS=['A felület nyelvének kiválasztása', 'Az alkalmazás színvilága', 'Konvertálás párhuzamos feldolgozása', 'Párhuzamos letöltési töredékek', 'A letöltött és konvertált fájlok helye', 'Kiválasztott fájl azonnali lejátszása', 'Feldolgozás befejezésének jelzése', 'Mini lejátszó megnyitása indításkor', 'Utolsó kiválasztott zeneszám betöltése', 'Az online zenefelismerés hangadatot küldhet. A konvertálóban külön engedélyezhető.', 'Motorok és függőségek ellenőrzése', 'Letöltőmotor karbantartása', 'Új GitHub-kiadások keresése', 'Rendszerinformációk exportálása', 'Egyenletes hangerő', 'Üres szakaszok eltávolítása', 'Hangadat küldése az azonosításhoz', 'Nem zenei szakaszok eltávolítása', 'Albumborító automatikus keresése', 'Nincs újabb kiadás', 'Újraindítás szükséges', 'Érzékelő', 'Nem elérhető', 'Szabad', 'Szöveg']
+FINAL_ROWS={'en': 'Choose interface language|Application color theme|Parallel conversion processing|Parallel download fragments|Location of downloaded and converted files|Play selected file immediately|Notify when processing finishes|Open mini player at startup|Load last selected track|Online recognition may send audio data. Enable it separately in the converter.|Check engines and dependencies|Maintain download engine|Check for new GitHub releases|Export system information|Consistent loudness|Remove silent edges|Send audio for identification|Remove non-music segments|Automatically find album artwork|No newer release|Restart required|Sensor|Unavailable|Free|Text', 'de': 'Oberflächensprache auswählen|Farbschema der Anwendung|Parallele Konvertierung|Parallele Downloadsegmente|Speicherort für Downloads und Konvertierungen|Ausgewählte Datei sofort abspielen|Verarbeitungsende melden|Miniplayer beim Start öffnen|Letzten Titel laden|Online-Erkennung kann Audiodaten senden. Separat im Konverter aktivieren.|Engines und Abhängigkeiten prüfen|Download-Engine warten|Neue GitHub-Versionen suchen|Systeminformationen exportieren|Gleichmäßige Lautstärke|Stille am Rand entfernen|Audiodaten zur Erkennung senden|Nichtmusikalische Abschnitte entfernen|Albumcover automatisch suchen|Keine neuere Version|Neustart erforderlich|Sensor|Nicht verfügbar|Frei|Text', 'fr': 'Choisir la langue de l’interface|Thème de couleurs|Conversion parallèle|Fragments de téléchargement parallèles|Emplacement des fichiers téléchargés et convertis|Lire immédiatement le fichier choisi|Notifier la fin du traitement|Ouvrir le mini lecteur au démarrage|Charger le dernier titre choisi|La reconnaissance en ligne peut envoyer des données audio. Activez-la séparément dans le convertisseur.|Vérifier les moteurs et dépendances|Entretenir le moteur de téléchargement|Rechercher les nouvelles versions GitHub|Exporter les informations système|Volume uniforme|Supprimer les silences aux extrémités|Envoyer le son pour identification|Supprimer les passages non musicaux|Rechercher automatiquement la pochette|Aucune version plus récente|Redémarrage requis|Capteur|Indisponible|Libre|Texte', 'es': 'Elegir idioma de interfaz|Tema de colores|Conversión en paralelo|Fragmentos de descarga paralelos|Ubicación de archivos descargados y convertidos|Reproducir el archivo elegido inmediatamente|Avisar al finalizar el proceso|Abrir minirreproductor al iniciar|Cargar última pista elegida|El reconocimiento en línea puede enviar audio. Actívelo por separado en el conversor.|Comprobar motores y dependencias|Mantener motor de descarga|Buscar nuevas versiones en GitHub|Exportar información del sistema|Volumen uniforme|Eliminar silencios de los extremos|Enviar audio para identificación|Eliminar segmentos no musicales|Buscar portada automáticamente|No hay versión más reciente|Reinicio necesario|Sensor|No disponible|Libre|Texto', 'it': 'Scegli lingua interfaccia|Tema colori|Conversione parallela|Frammenti di download paralleli|Posizione dei file scaricati e convertiti|Riproduci subito il file scelto|Notifica fine elaborazione|Apri mini lettore all’avvio|Carica ultimo brano scelto|Il riconoscimento online può inviare audio. Attivalo separatamente nel convertitore.|Verifica motori e dipendenze|Manutenzione motore di download|Cerca nuove versioni GitHub|Esporta informazioni di sistema|Volume uniforme|Rimuovi silenzio ai bordi|Invia audio per identificazione|Rimuovi segmenti non musicali|Cerca copertina automaticamente|Nessuna versione più recente|Riavvio necessario|Sensore|Non disponibile|Libero|Testo', 'ru': 'Выбор языка интерфейса|Цветовая тема приложения|Параллельное преобразование|Параллельные фрагменты загрузки|Папка загруженных и преобразованных файлов|Сразу воспроизводить выбранный файл|Уведомлять о завершении обработки|Открывать мини-плеер при запуске|Загрузить последний выбранный трек|Онлайн-распознавание может отправлять аудиоданные. Включается отдельно в конвертере.|Проверить движки и зависимости|Обслуживание загрузчика|Поиск новых версий GitHub|Экспорт сведений о системе|Равномерная громкость|Удалить тишину по краям|Отправить аудио для распознавания|Удалить немузыкальные фрагменты|Автоматически искать обложку|Нет новой версии|Требуется перезапуск|Датчик|Недоступно|Свободно|Текст', 'sv': 'Välj gränssnittsspråk|Programmets färgtema|Parallell konvertering|Parallella nedladdningsfragment|Plats för hämtade och konverterade filer|Spela vald fil direkt|Meddela när bearbetningen är klar|Öppna minispelaren vid start|Läs in senast valda spår|Onlineidentifiering kan skicka ljuddata. Aktiveras separat i konverteraren.|Kontrollera motorer och beroenden|Underhåll nedladdningsmotorn|Sök nya GitHub-versioner|Exportera systeminformation|Jämn ljudstyrka|Ta bort tystnad i kanterna|Skicka ljud för identifiering|Ta bort icke-musikaliska avsnitt|Hitta skivomslag automatiskt|Ingen nyare version|Omstart krävs|Sensor|Inte tillgänglig|Ledigt|Text', 'no': 'Velg grensesnittspråk|Programmets fargetema|Parallell konvertering|Parallelle nedlastingsfragmenter|Plassering av nedlastede og konverterte filer|Spill valgt fil umiddelbart|Varsle når behandlingen er ferdig|Åpne minispiller ved oppstart|Last inn sist valgte spor|Nettbasert gjenkjenning kan sende lyddata. Aktiveres separat i konvertereren.|Kontroller motorer og avhengigheter|Vedlikehold nedlastingsmotor|Søk etter nye GitHub-versjoner|Eksporter systeminformasjon|Jevn lydstyrke|Fjern stillhet i endene|Send lyd for identifisering|Fjern ikke-musikalske segmenter|Finn albumomslag automatisk|Ingen nyere versjon|Omstart kreves|Sensor|Utilgjengelig|Ledig|Tekst', 'sk': 'Vyberte jazyk rozhrania|Farebná téma aplikácie|Paralelná konverzia|Paralelné fragmenty sťahovania|Umiestnenie stiahnutých a konvertovaných súborov|Ihneď prehrať vybraný súbor|Oznámiť dokončenie spracovania|Otvoriť miniprehrávač pri štarte|Načítať poslednú vybranú skladbu|Online rozpoznávanie môže odosielať zvukové údaje. Zapína sa samostatne v konvertore.|Skontrolovať motory a závislosti|Údržba sťahovacieho motora|Hľadať nové vydania GitHub|Exportovať systémové informácie|Rovnomerná hlasitosť|Odstrániť ticho na okrajoch|Odoslať zvuk na identifikáciu|Odstrániť nehudobné úseky|Automaticky vyhľadať obal albumu|Žiadna novšia verzia|Vyžaduje sa reštart|Snímač|Nedostupné|Voľné|Text', 'ro': 'Alege limba interfeței|Tema de culori a aplicației|Conversie paralelă|Fragmente de descărcare paralele|Locația fișierelor descărcate și convertite|Redă imediat fișierul ales|Anunță finalizarea procesării|Deschide mini playerul la pornire|Încarcă ultima piesă aleasă|Recunoașterea online poate trimite date audio. Se activează separat în convertor.|Verifică motoarele și dependențele|Întreține motorul de descărcare|Caută versiuni noi pe GitHub|Exportă informațiile de sistem|Volum uniform|Elimină tăcerea de la capete|Trimite audio pentru identificare|Elimină segmentele nemuzicale|Caută automat coperta albumului|Nicio versiune mai nouă|Repornire necesară|Senzor|Indisponibil|Liber|Text', 'hr': 'Odaberite jezik sučelja|Tema boja aplikacije|Paralelna pretvorba|Paralelni dijelovi preuzimanja|Lokacija preuzetih i pretvorenih datoteka|Odmah reproduciraj odabranu datoteku|Obavijesti o završetku obrade|Otvori mini reproduktor pri pokretanju|Učitaj posljednju odabranu pjesmu|Mrežno prepoznavanje može slati zvučne podatke. Uključuje se zasebno u pretvaraču.|Provjeri pogone i ovisnosti|Održavanje pogona za preuzimanje|Potraži nova GitHub izdanja|Izvezi informacije o sustavu|Ujednačena glasnoća|Ukloni tišinu na rubovima|Pošalji zvuk za identifikaciju|Ukloni neglazbene dijelove|Automatski pronađi omot albuma|Nema novije verzije|Potrebno ponovno pokretanje|Senzor|Nedostupno|Slobodno|Tekst', 'tr': 'Arayüz dilini seç|Uygulama renk teması|Paralel dönüştürme|Paralel indirme parçaları|İndirilen ve dönüştürülen dosyaların konumu|Seçilen dosyayı hemen oynat|İşlem tamamlandığında bildir|Başlangıçta mini oynatıcıyı aç|Son seçilen parçayı yükle|Çevrimiçi tanıma ses verisi gönderebilir. Dönüştürücüde ayrıca etkinleştirilir.|Motorları ve bağımlılıkları denetle|İndirme motoru bakımı|Yeni GitHub sürümlerini ara|Sistem bilgilerini dışa aktar|Tutarlı ses düzeyi|Kenarlardaki sessizliği kaldır|Tanımlama için ses gönder|Müzik dışı bölümleri kaldır|Albüm kapağını otomatik bul|Daha yeni sürüm yok|Yeniden başlatma gerekli|Sensör|Kullanılamıyor|Boş|Metin', 'el': 'Επιλογή γλώσσας διεπαφής|Χρωματικό θέμα εφαρμογής|Παράλληλη μετατροπή|Παράλληλα τμήματα λήψης|Θέση ληφθέντων και μετατραπέντων αρχείων|Άμεση αναπαραγωγή επιλεγμένου αρχείου|Ειδοποίηση ολοκλήρωσης επεξεργασίας|Άνοιγμα μικρού προγράμματος αναπαραγωγής κατά την εκκίνηση|Φόρτωση τελευταίου επιλεγμένου κομματιού|Η διαδικτυακή αναγνώριση μπορεί να στείλει δεδομένα ήχου. Ενεργοποιείται χωριστά στον μετατροπέα.|Έλεγχος μηχανών και εξαρτήσεων|Συντήρηση μηχανής λήψης|Αναζήτηση νέων εκδόσεων GitHub|Εξαγωγή πληροφοριών συστήματος|Ομοιόμορφη ένταση|Αφαίρεση σιωπής στα άκρα|Αποστολή ήχου για αναγνώριση|Αφαίρεση μη μουσικών τμημάτων|Αυτόματη εύρεση εξωφύλλου|Δεν υπάρχει νεότερη έκδοση|Απαιτείται επανεκκίνηση|Αισθητήρας|Μη διαθέσιμο|Ελεύθερο|Κείμενο'}
+for lang,row in FINAL_ROWS.items():
+    TABLE[lang].update(zip(FINAL_KEYS,row.split("|")))
+KEYS=tuple(TABLE["en"])
+
+# Settings header: native text in every supported locale.
+SETTINGS_HEADER_KEY = 'Megjelenés, működés, letöltés és rendszerbeállítások'
+SETTINGS_HEADER_ROWS = {
+'en': 'Appearance, behavior, downloads and system settings',
+'de': 'Darstellung, Verhalten, Downloads und Systemeinstellungen',
+'fr': 'Apparence, comportement, téléchargements et paramètres système',
+'es': 'Apariencia, funcionamiento, descargas y ajustes del sistema',
+'it': 'Aspetto, comportamento, download e impostazioni di sistema',
+'ru': 'Оформление, поведение, загрузки и системные настройки',
+'sv': 'Utseende, beteende, nedladdningar och systeminställningar',
+'no': 'Utseende, virkemåte, nedlastinger og systeminnstillinger',
+'sk': 'Vzhľad, správanie, sťahovanie a systémové nastavenia',
+'ro': 'Aspect, comportament, descărcări și setări de sistem',
+'hr': 'Izgled, ponašanje, preuzimanja i postavke sustava',
+'tr': 'Görünüm, davranış, indirmeler ve sistem ayarları',
+'el': 'Εμφάνιση, συμπεριφορά, λήψεις και ρυθμίσεις συστήματος',
+}
+for lang, text in SETTINGS_HEADER_ROWS.items():
+    TABLE[lang][SETTINGS_HEADER_KEY] = text
+KEYS = tuple(TABLE['en'])

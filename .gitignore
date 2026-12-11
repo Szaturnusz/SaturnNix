@@ -1,26 +1,9 @@
-# Python
 __pycache__/
 *.py[cod]
-*$py.class
 .venv/
 venv/
-env/
-
-# Distribution / Build
+.env
 build/
 dist/
-deb_dist/
-*.spec
 *.deb
 *.exe
-
-# IDEs
-.vscode/
-.idea/
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Scripts
-setup_github.sh
