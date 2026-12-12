@@ -4,7 +4,7 @@ from pathlib import Path
 
 class LibraryLayoutTests(unittest.TestCase):
     def test_ctk_place_does_not_pass_dimensions(self):
-        tree = ast.parse(Path(__file__).with_name('main.py').read_text())
+        tree = ast.parse(Path(__file__).with_name('main.py').read_text(encoding='utf-8'))
         history = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == 'history')
         labels = {'now_label','track_label','artist_label','album_label','format_label'}
         found = set()

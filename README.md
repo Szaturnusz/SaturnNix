@@ -29,31 +29,27 @@ The Free Edition focuses on everyday audio workflows, a consistent interface and
 
 ## Screenshots
 
-Real application screenshots from versions 4.0.2 and 4.0.3, captured on Linux Mint.
+Real application screenshots from pre-release builds of the 4.0 series. The final interface may differ slightly.
 
-### Audio Converter
+### Audio converter
 
-![Audio Converter](converter.webp)
+![Audio converter](docs/screenshots/converter.png)
 
 ### Vinyl Music Studio
 
-![Vinyl Music Studio](library.webp)
+![Vinyl Music Studio](docs/screenshots/vinyl-player.png)
 
 ### Mini Player
 
-![Mini Player](mini-player.webp)
+![Mini Player](docs/screenshots/mini-player.png)
 
-### 10-band Equalizer
+### Equalizer
 
-![10-band Equalizer](equalizer.webp)
+![Equalizer](docs/screenshots/equalizer.png)
 
 ### Settings Center
 
-![Settings Center](settings.webp)
-
-### System Diagnostics
-
-![System Diagnostics](diagnostics.webp)
+![Settings Center](docs/screenshots/settings.png)
 
 ## Features
 
