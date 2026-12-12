@@ -12,6 +12,10 @@ def convert(source, folder, fmt, normalize=False, cancel=None, log=print, trim=F
         if normalize: filters.append('loudnorm=I=-14:TP=-1.5:LRA=11')
         if filters: args+=['-af',','.join(filters)]
         if fmt=='AAC': args+=['-f','adts']
+        # loudnorm can internally upsample to 192 kHz; on some Windows FFmpeg
+        # builds FLAC receives an invalid 192000-sample frame. Resample the
+        # FLAC output to a standard 48 kHz rate only when normalization is on.
+        if fmt=='FLAC' and normalize: args+=['-ar','48000']
         if fmt=='OGG': args+=['-q:a','6']
         if fmt in ('MP3','AAC','M4A','OPUS'): args+=['-b:a','192k' if fmt=='OPUS' else '320k']
         with open(pathlib.Path(tmp)/'error.log','w+') as err:
