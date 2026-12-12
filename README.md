@@ -37,7 +37,7 @@ Real application screenshots from pre-release builds of the 4.0 series. The fina
 
 ### Vinyl Music Studio
 
-![Vinyl Music Studio](docs/screenshots/vinyl-player.png)
+![Vinyl Music Studio](docs/screenshots/library.png)
 
 ### Mini Player
 
