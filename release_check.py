@@ -1,7 +1,10 @@
 import json, urllib.request
 from packaging.version import Version
-CURRENT='4.0.3'
-URL='https://api.github.com/repos/Szaturnusz/YTDownMp3/releases/latest'
+CURRENT='4.1.0'
+URL='https://api.github.com/repos/Szaturnusz/SaturnNix/releases/latest'
+RELEASES_PAGE='https://github.com/Szaturnusz/SaturnNix/releases'
+
+def check_due(last,now): return not last or last>now or now-last>=86400
 def check():
     req=urllib.request.Request(URL,headers={'Accept':'application/vnd.github+json','User-Agent':'SaturnNix Audio Studio'})
     with urllib.request.urlopen(req,timeout=10) as response:

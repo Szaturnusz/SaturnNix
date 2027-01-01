@@ -81,3 +81,15 @@ def cover_thumbnail(data, size=120):
         canvas = Image.new('RGBA', (size, size), '#172338')
         canvas.alpha_composite(image, ((size-image.width)//2, (size-image.height)//2))
         return canvas.convert('RGB')
+
+
+def cached_library_track(cache,path,limit=512):
+    """Only keep bounded 44px thumbnails, not full embedded artworks."""
+    if path in cache:
+        return cache[path]
+    from vinyl import thumbnail
+    m=dict(read_track(path))
+    m['thumb']=thumbnail(m.pop('art',None))
+    if len(cache)>=limit: cache.pop(next(iter(cache)))
+    cache[path]=m
+    return m

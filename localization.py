@@ -151,3 +151,81 @@ SETTINGS_HEADER_ROWS = {
 for lang, text in SETTINGS_HEADER_ROWS.items():
     TABLE[lang][SETTINGS_HEADER_KEY] = text
 KEYS = tuple(TABLE['en'])
+
+CORE_KEYS=('Teljes lejátszási lista (max. 50)','Érvényes YouTube HTTPS cím szükséges','A lejátszási lista letöltését külön engedélyezd.','Konvertálás','Metaadatok és mentés')
+CORE_ROWS={
+'en':'Entire playlist (max. 50)|A valid YouTube HTTPS URL is required|Enable playlist downloading separately.|Converting|Metadata and saving',
+'de':'Ganze Wiedergabeliste (max. 50)|Eine gültige YouTube-HTTPS-URL ist erforderlich|Aktiviere den Playlist-Download separat.|Konvertierung|Metadaten und Speichern',
+'fr':'Liste de lecture entière (max. 50)|Une URL HTTPS YouTube valide est requise|Active le téléchargement de la liste séparément.|Conversion|Métadonnées et enregistrement',
+'es':'Lista completa (máx. 50)|Se requiere una URL HTTPS válida de YouTube|Activa la descarga de la lista por separado.|Convirtiendo|Metadatos y guardado',
+'it':'Playlist completa (max 50)|È richiesto un URL HTTPS YouTube valido|Abilita separatamente il download della playlist.|Conversione|Metadati e salvataggio',
+'ru':'Весь плейлист (макс. 50)|Требуется действительный HTTPS-адрес YouTube|Включите загрузку плейлиста отдельно.|Конвертация|Метаданные и сохранение',
+'sv':'Hela spellistan (max 50)|En giltig HTTPS-URL för YouTube krävs|Aktivera nedladdning av spellistan separat.|Konverterar|Metadata och sparande',
+'no':'Hele spillelisten (maks. 50)|En gyldig YouTube HTTPS-adresse kreves|Aktiver nedlasting av spillelisten separat.|Konverterer|Metadata og lagring',
+'sk':'Celý zoznam skladieb (max. 50)|Vyžaduje sa platná adresa HTTPS YouTube|Povoľte sťahovanie zoznamu samostatne.|Konverzia|Metadáta a uloženie',
+'ro':'Lista completă (max. 50)|Este necesară o adresă HTTPS YouTube validă|Activează separat descărcarea listei.|Conversie|Metadate și salvare',
+'hr':'Cijeli popis (maks. 50)|Potrebna je valjana HTTPS adresa YouTubea|Zasebno omogući preuzimanje popisa.|Pretvorba|Metapodaci i spremanje',
+'tr':'Tüm oynatma listesi (en çok 50)|Geçerli YouTube HTTPS adresi gerekli|Oynatma listesi indirmeyi ayrıca etkinleştirin.|Dönüştürülüyor|Meta veriler ve kaydetme',
+'el':'Ολόκληρη λίστα (έως 50)|Απαιτείται έγκυρο HTTPS URL YouTube|Ενεργοποιήστε χωριστά τη λήψη λίστας.|Μετατροπή|Μεταδεδομένα και αποθήκευση'
+}
+for lang,row in CORE_ROWS.items(): TABLE[lang].update(zip(CORE_KEYS,row.split('|')))
+KEYS=tuple(TABLE['en'])
+
+V407_KEYS=('Bitráta','Mintavételi frekvencia','Várólista szüneteltetése','Várólista folytatása','A mentett várólista betöltve. Folytatás előtt ellenőrizd a feladatokat.','A várólista nem olvasható; a régi fájl megőrizve.','A SaturnNix már fut.')
+V407_ROWS={
+'en':'Bitrate|Sample rate|Pause queue|Resume queue|Saved queue restored. Review jobs before resuming.|Queue unreadable; the old file was preserved.|SaturnNix is already running.',
+'de':'Bitrate|Abtastrate|Warteschlange pausieren|Warteschlange fortsetzen|Gespeicherte Warteschlange geladen. Prüfe die Aufgaben vor dem Fortsetzen.|Warteschlange nicht lesbar; alte Datei erhalten.|SaturnNix läuft bereits.',
+'fr':'Débit binaire|Fréquence d’échantillonnage|Mettre la file en pause|Reprendre la file|File sauvegardée restaurée. Vérifie les tâches avant de reprendre.|File illisible ; ancien fichier conservé.|SaturnNix est déjà en cours.',
+'es':'Tasa de bits|Frecuencia de muestreo|Pausar cola|Reanudar cola|Cola guardada restaurada. Revisa las tareas antes de continuar.|Cola ilegible; se conservó el archivo anterior.|SaturnNix ya está en ejecución.',
+'it':'Bitrate|Frequenza di campionamento|Sospendi coda|Riprendi coda|Coda salvata ripristinata. Controlla le attività prima di riprendere.|Coda illeggibile; il vecchio file è stato conservato.|SaturnNix è già in esecuzione.',
+'ru':'Битрейт|Частота дискретизации|Приостановить очередь|Продолжить очередь|Очередь восстановлена. Проверьте задания перед продолжением.|Очередь не читается; старый файл сохранён.|SaturnNix уже запущен.',
+'sv':'Bithastighet|Samplingsfrekvens|Pausa kön|Återuppta kön|Sparad kö återställd. Kontrollera uppgifter innan du fortsätter.|Kön går inte att läsa; den gamla filen sparades.|SaturnNix körs redan.',
+'no':'Bitrate|Samplingsfrekvens|Sett køen på pause|Fortsett køen|Lagret kø gjenopprettet. Kontroller oppgavene før du fortsetter.|Køen kan ikke leses; gammel fil er bevart.|SaturnNix kjører allerede.',
+'sk':'Bitová rýchlosť|Vzorkovacia frekvencia|Pozastaviť front|Pokračovať vo fronte|Uložený front obnovený. Pred pokračovaním skontrolujte úlohy.|Front nečitateľný; starý súbor zachovaný.|SaturnNix už beží.',
+'ro':'Rată de biți|Frecvență de eșantionare|Pune coada pe pauză|Reia coada|Coada salvată a fost restaurată. Verifică sarcinile înainte de reluare.|Coada nu poate fi citită; fișierul vechi a fost păstrat.|SaturnNix rulează deja.',
+'hr':'Brzina bitova|Frekvencija uzorkovanja|Pauziraj red|Nastavi red|Spremljen red vraćen. Provjeri zadatke prije nastavka.|Red nije čitljiv; stara datoteka sačuvana.|SaturnNix je već pokrenut.',
+'tr':'Bit hızı|Örnekleme hızı|Kuyruğu duraklat|Kuyruğa devam et|Kayıtlı kuyruk geri yüklendi. Devam etmeden önce görevleri kontrol edin.|Kuyruk okunamadı; eski dosya korundu.|SaturnNix zaten çalışıyor.',
+'el':'Ρυθμός μετάδοσης|Συχνότητα δειγματοληψίας|Παύση ουράς|Συνέχιση ουράς|Η αποθηκευμένη ουρά επανήλθε. Ελέγξτε τις εργασίες πριν συνεχίσετε.|Η ουρά δεν διαβάζεται· το παλιό αρχείο διατηρήθηκε.|Το SaturnNix εκτελείται ήδη.'
+}
+for lang,row in V407_ROWS.items(): TABLE[lang].update(zip(V407_KEYS,row.split('|')))
+KEYS=tuple(TABLE['en'])
+
+V408_KEYS=('Hozzáférési vagy szolgáltatási korlát','Átmeneti hálózati hiba','Hiányzó fájl vagy program','Mentési vagy jogosultsági hiba','Formátum- vagy kódolási hiba','Feldolgozási hiba','Sikertelen feladatok','Újrapróbálás','Eltávolítás','Tényleges fájlméret','Becsült fájlméret','Hátralévő idő','Új kiadás: {version}','Automatikus frissítéskeresés','Napi ellenőrzés a hivatalos GitHub-kiadásokhoz.')
+V408_ROWS={
+'en':'Access or service limit|Temporary network error|Missing file or program|Saving or permission error|Format or encoding error|Processing error|Failed jobs|Retry|Remove|Actual file size|Estimated file size|Time remaining|New release: {version}|Automatic update check|Daily check of official GitHub releases.',
+'de':'Zugriffs- oder Dienstlimit|Vorübergehender Netzwerkfehler|Fehlende Datei oder Programm|Speicher- oder Berechtigungsfehler|Format- oder Kodierungsfehler|Verarbeitungsfehler|Fehlgeschlagene Aufgaben|Erneut versuchen|Entfernen|Tatsächliche Dateigröße|Geschätzte Dateigröße|Verbleibende Zeit|Neue Version: {version}|Automatisch nach Updates suchen|Tägliche Prüfung offizieller GitHub-Versionen.',
+'fr':'Limite d’accès ou de service|Erreur réseau temporaire|Fichier ou programme manquant|Erreur d’écriture ou d’autorisation|Erreur de format ou d’encodage|Erreur de traitement|Tâches échouées|Réessayer|Retirer|Taille réelle du fichier|Taille estimée du fichier|Temps restant|Nouvelle version : {version}|Recherche automatique de mises à jour|Vérification quotidienne des versions officielles GitHub.',
+'es':'Límite de acceso o del servicio|Error temporal de red|Archivo o programa ausente|Error de guardado o permisos|Error de formato o codificación|Error de procesamiento|Tareas fallidas|Reintentar|Quitar|Tamaño real del archivo|Tamaño estimado del archivo|Tiempo restante|Nueva versión: {version}|Buscar actualizaciones automáticamente|Comprobación diaria de versiones oficiales de GitHub.',
+'it':'Limite di accesso o servizio|Errore di rete temporaneo|File o programma mancante|Errore di salvataggio o permessi|Errore di formato o codifica|Errore di elaborazione|Attività non riuscite|Riprova|Rimuovi|Dimensione effettiva del file|Dimensione stimata del file|Tempo rimanente|Nuova versione: {version}|Controllo automatico aggiornamenti|Controllo giornaliero delle versioni ufficiali GitHub.',
+'ru':'Ограничение доступа или сервиса|Временная сетевая ошибка|Отсутствует файл или программа|Ошибка сохранения или прав|Ошибка формата или кодирования|Ошибка обработки|Неудачные задания|Повторить|Убрать|Фактический размер файла|Оценочный размер файла|Оставшееся время|Новая версия: {version}|Автоматическая проверка обновлений|Ежедневная проверка официальных релизов GitHub.',
+'sv':'Åtkomst- eller tjänstgräns|Tillfälligt nätverksfel|Fil eller program saknas|Spar- eller behörighetsfel|Format- eller kodningsfel|Bearbetningsfel|Misslyckade uppgifter|Försök igen|Ta bort|Faktisk filstorlek|Uppskattad filstorlek|Återstående tid|Ny version: {version}|Automatisk uppdateringskontroll|Daglig kontroll av officiella GitHub-versioner.',
+'no':'Tilgangs- eller tjenestegrense|Midlertidig nettverksfeil|Fil eller program mangler|Lagrings- eller tillatelsesfeil|Format- eller kodingsfeil|Behandlingsfeil|Mislykkede oppgaver|Prøv igjen|Fjern|Faktisk filstørrelse|Anslått filstørrelse|Gjenstående tid|Ny versjon: {version}|Automatisk oppdateringssjekk|Daglig sjekk av offisielle GitHub-utgivelser.',
+'sk':'Obmedzenie prístupu alebo služby|Dočasná sieťová chyba|Chýbajúci súbor alebo program|Chyba uloženia alebo oprávnenia|Chyba formátu alebo kódovania|Chyba spracovania|Neúspešné úlohy|Skúsiť znova|Odstrániť|Skutočná veľkosť súboru|Odhad veľkosti súboru|Zostávajúci čas|Nová verzia: {version}|Automatická kontrola aktualizácií|Denná kontrola oficiálnych vydaní GitHub.',
+'ro':'Limită de acces sau serviciu|Eroare temporară de rețea|Fișier sau program lipsă|Eroare de salvare sau permisiuni|Eroare de format sau codare|Eroare de procesare|Sarcini eșuate|Reîncearcă|Elimină|Dimensiunea reală a fișierului|Dimensiunea estimată a fișierului|Timp rămas|Versiune nouă: {version}|Verificare automată a actualizărilor|Verificare zilnică a versiunilor oficiale GitHub.',
+'hr':'Ograničenje pristupa ili usluge|Privremena mrežna pogreška|Nedostaje datoteka ili program|Pogreška spremanja ili dozvole|Pogreška formata ili kodiranja|Pogreška obrade|Neuspjeli zadaci|Pokušaj ponovno|Ukloni|Stvarna veličina datoteke|Procijenjena veličina datoteke|Preostalo vrijeme|Nova verzija: {version}|Automatska provjera ažuriranja|Dnevna provjera službenih GitHub izdanja.',
+'tr':'Erişim veya hizmet sınırı|Geçici ağ hatası|Eksik dosya veya program|Kaydetme veya izin hatası|Biçim veya kodlama hatası|İşleme hatası|Başarısız görevler|Tekrar dene|Kaldır|Gerçek dosya boyutu|Tahmini dosya boyutu|Kalan süre|Yeni sürüm: {version}|Otomatik güncelleme denetimi|Resmi GitHub sürümlerini günlük denetle.',
+'el':'Όριο πρόσβασης ή υπηρεσίας|Προσωρινό σφάλμα δικτύου|Λείπει αρχείο ή πρόγραμμα|Σφάλμα αποθήκευσης ή δικαιωμάτων|Σφάλμα μορφής ή κωδικοποίησης|Σφάλμα επεξεργασίας|Αποτυχημένες εργασίες|Δοκιμή ξανά|Αφαίρεση|Πραγματικό μέγεθος αρχείου|Εκτιμώμενο μέγεθος αρχείου|Χρόνος που απομένει|Νέα έκδοση: {version}|Αυτόματος έλεγχος ενημερώσεων|Καθημερινός έλεγχος επίσημων εκδόσεων GitHub.'
+}
+for lang,row in V408_ROWS.items():
+    for key,value in zip(V408_KEYS,row.split('|')):TABLE[lang].setdefault(key,value)
+KEYS=tuple(TABLE['en'])
+
+V409_KEYS=('WAV bitmélység','Hangcsatornák','Várakozó feladat','Függőségek ellenőrzése','Opcionális','Javasolt javítás:','Ellenőrizd a függőségeket a Diagnosztika alatt.','Ellenőrzés sikertelen','Függőségek rendben','Függőségi hiba')
+V409_ROWS={
+'en':'WAV bit depth|Audio channels|Waiting job|Check dependencies|Optional|Suggested fix:|Check dependencies in Diagnostics.|Check failed|Dependencies ready|Dependency error',
+'de':'WAV-Bittiefe|Audiokanäle|Wartende Aufgabe|Abhängigkeiten prüfen|Optional|Empfohlene Lösung:|Prüfe die Abhängigkeiten in der Diagnose.|Prüfung fehlgeschlagen|Abhängigkeiten bereit|Abhängigkeitsfehler',
+'fr':'Profondeur WAV|Canaux audio|Tâche en attente|Vérifier les dépendances|Facultatif|Correction suggérée :|Vérifie les dépendances dans Diagnostic.|Vérification échouée|Dépendances prêtes|Erreur de dépendance',
+'es':'Profundidad WAV|Canales de audio|Tarea pendiente|Comprobar dependencias|Opcional|Solución sugerida:|Comprueba las dependencias en Diagnóstico.|Comprobación fallida|Dependencias listas|Error de dependencias',
+'it':'Profondità WAV|Canali audio|Attività in attesa|Verifica dipendenze|Opzionale|Correzione consigliata:|Verifica le dipendenze in Diagnostica.|Verifica non riuscita|Dipendenze pronte|Errore di dipendenza',
+'ru':'Разрядность WAV|Аудиоканалы|Ожидающее задание|Проверить зависимости|Необязательно|Предлагаемое исправление:|Проверьте зависимости в диагностике.|Проверка не удалась|Зависимости готовы|Ошибка зависимостей',
+'sv':'WAV-bitdjup|Ljudkanaler|Väntande uppgift|Kontrollera beroenden|Valfritt|Föreslagen åtgärd:|Kontrollera beroenden i Diagnostik.|Kontrollen misslyckades|Beroenden klara|Beroendefel',
+'no':'WAV-bitdybde|Lydkanaler|Ventende oppgave|Kontroller avhengigheter|Valgfritt|Foreslått løsning:|Kontroller avhengigheter i Diagnostikk.|Kontrollen mislyktes|Avhengigheter klare|Avhengighetsfeil',
+'sk':'Bitová hĺbka WAV|Zvukové kanály|Čakajúca úloha|Kontrola závislostí|Voliteľné|Navrhovaná oprava:|Skontrolujte závislosti v diagnostike.|Kontrola zlyhala|Závislosti pripravené|Chyba závislosti',
+'ro':'Adâncime WAV|Canale audio|Sarcină în așteptare|Verifică dependențele|Opțional|Remediere sugerată:|Verifică dependențele în Diagnosticare.|Verificare eșuată|Dependențe pregătite|Eroare de dependență',
+'hr':'Dubina bita WAV|Zvučni kanali|Zadatak na čekanju|Provjeri ovisnosti|Neobavezno|Predloženi popravak:|Provjeri ovisnosti u dijagnostici.|Provjera nije uspjela|Ovisnosti spremne|Pogreška ovisnosti',
+'tr':'WAV bit derinliği|Ses kanalları|Bekleyen görev|Bağımlılıkları denetle|İsteğe bağlı|Önerilen düzeltme:|Tanılama bölümünde bağımlılıkları denetleyin.|Denetim başarısız|Bağımlılıklar hazır|Bağımlılık hatası',
+'el':'Βάθος bit WAV|Κανάλια ήχου|Εργασία σε αναμονή|Έλεγχος εξαρτήσεων|Προαιρετικό|Προτεινόμενη διόρθωση:|Ελέγξτε τις εξαρτήσεις στα διαγνωστικά.|Ο έλεγχος απέτυχε|Εξαρτήσεις έτοιμες|Σφάλμα εξάρτησης'
+}
+for lang,row in V409_ROWS.items():
+    for key,value in zip(V409_KEYS,row.split('|')):TABLE[lang].setdefault(key,value)
+KEYS=tuple(TABLE['en'])
