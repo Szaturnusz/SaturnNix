@@ -2,6 +2,9 @@ name: Test and build
 
 on: [push, pull_request, workflow_dispatch]
 
+permissions:
+  contents: read
+
 jobs:
   linux:
     runs-on: ubuntu-latest
@@ -13,7 +16,7 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg dbus vlc xvfb xauth
       - name: Verify FFmpeg and FFprobe
         run: |
           ffmpeg -version
@@ -22,6 +25,10 @@ jobs:
         run: python -m pip install -r requirements.txt
       - name: Run tests
         run: python -m unittest discover -v
+      - name: Test actual Linux GUI in isolated Xvfb
+        run: xvfb-run -a env SATURNIX_GUI_TEST=1 python -m unittest test_v410_gui -v
+      - name: Test Linux MPRIS session integration
+        run: dbus-run-session -- env SATURNIX_MPRIS_TEST=1 python -m unittest test_v408.MprisIntegration -v
       - name: Build Linux DEB
         run: bash build_linux.sh
       - uses: actions/upload-artifact@v4
@@ -37,10 +44,10 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - name: Install FFmpeg
+      - name: Install FFmpeg, VLC and Inno Setup
         shell: pwsh
         run: |
-          choco install ffmpeg --yes --no-progress
+          choco install ffmpeg vlc innosetup --yes --no-progress
           $ffmpeg = Get-ChildItem 'C:\ProgramData\chocolatey\lib\ffmpeg\tools' -Recurse -Filter ffmpeg.exe | Select-Object -First 1
           if (-not $ffmpeg) { throw 'ffmpeg.exe not found after installation' }
           $ffmpeg.DirectoryName | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
@@ -53,10 +60,27 @@ jobs:
         run: python -m pip install -r requirements.txt
       - name: Run tests
         run: python -m unittest discover -v
-      - name: Build Windows portable
+      - name: Build Windows portable and installer
         run: cmd /c build_windows.bat
+      - name: Smoke-test Windows portable and installed executable
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath 'dist\SaturnNix\SaturnNix.exe' -ArgumentList '--self-test' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'Portable smoke test failed' }
+          $setup = Get-ChildItem 'dist\SaturnNix-Setup-*.exe' | Select-Object -First 1
+          if (-not $setup) { throw 'Installer not found' }
+          $dest = "$env:RUNNER_TEMP\SaturnNix-installed"
+          $p = Start-Process -FilePath $setup.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=`"$dest`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'Installer smoke test failed' }
+          $p = Start-Process -FilePath "$dest\SaturnNix.exe" -ArgumentList '--self-test' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'Installed smoke test failed' }
       - uses: actions/upload-artifact@v4
         with:
           name: windows-portable
           path: dist/SaturnNix/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: dist/SaturnNix-Setup-*.exe
           if-no-files-found: error
