@@ -6,30 +6,98 @@
 
 **Convert. Organize. Listen.**
 
-Modern desktop audio conversion and playback suite.
+Free desktop audio converter, music player and media library for Linux and Windows.
 
-![Version](https://img.shields.io/badge/version-4.1.0-blue)
+[![Version](https://img.shields.io/badge/version-4.1.0-blue)](https://github.com/Szaturnusz/SaturnNix/releases/tag/v4.1.0)
 ![Edition](https://img.shields.io/badge/edition-Free-2563eb)
-![Linux](https://img.shields.io/badge/platform-Linux-FCC624?logo=linux&logoColor=black)
-![Windows](https://img.shields.io/badge/Windows-build%20support-0078D4?logo=windows)
-![FFmpeg](https://img.shields.io/badge/FFmpeg-audio-009639?logo=ffmpeg)
-![VLC](https://img.shields.io/badge/VLC-playback-FF8800?logo=vlcmediaplayer)
-![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux-DEB-FCC624?logo=linux&logoColor=black)
+![Windows](https://img.shields.io/badge/Windows-x64-0078D4?logo=windows)
 ![Languages](https://img.shields.io/badge/languages-14-5865F2)
+[![Build](https://github.com/Szaturnusz/SaturnNix/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/Szaturnusz/SaturnNix/actions/workflows/build.yml)
 
-[Screenshots](#screenshots) · [Features](#features) · [Installation](#installation) · [Languages](#supported-languages) · [Releases](https://github.com/Szaturnusz/SaturnNix/releases) · [Report an issue](https://github.com/Szaturnusz/SaturnNix/issues)
+[Downloads](#downloads) · [What's new](#whats-new-in-410) · [Features](#features) · [Screenshots](#screenshots) · [Installation](#installation) · [Support](#support)
 
 </div>
 
+## Downloads
+
+**Latest stable release: 4.1.0 – Free Edition**
+
+| Platform | Package | Download |
+| --- | --- | --- |
+| Linux Mint / Ubuntu / Debian | DEB installer | [Download DEB](https://github.com/Szaturnusz/SaturnNix/releases/download/v4.1.0/saturnix-audio_4.1.0_all.deb) |
+| Windows x64 | EXE installer | [Download EXE](https://github.com/Szaturnusz/SaturnNix/releases/download/v4.1.0/SaturnNix-Setup-4.1.0.exe) |
+| Windows x64 | Portable ZIP | [Download ZIP](https://github.com/Szaturnusz/SaturnNix/releases/download/v4.1.0/SaturnNix-4.1.0-Windows-Portable.zip) |
+
+[Release notes and all downloads](https://github.com/Szaturnusz/SaturnNix/releases/tag/v4.1.0)
+
 ## About
 
-SaturnNix Audio Studio is the next generation of YTDownMp3, developed by **Szaturnusz** in Hungary. It combines audio conversion, online audio downloading, a searchable media library and a modern vinyl-inspired music player in a single desktop application.
+SaturnNix Audio Studio brings local audio conversion, authorized online audio downloading, a searchable music library and a vinyl-inspired player into one application. Developed by **Szaturnusz**, Hungary.
 
-The Free Edition focuses on everyday audio workflows, a consistent interface and configurable resource usage.
+## What's new in 4.1.0
+
+- **Responsive interface:** improved narrow-window layouts, scrolling, player artwork, track list and Settings Center.
+- **Reliable queue:** up to 100 conversion jobs, saved locally; explicit resume after restart, individual cancellation and failed-job retry.
+- **Audio quality:** format-specific bitrate and sample rate, mono/stereo selection, WAV 16-, 24- or 32-bit integer PCM.
+- **Progress:** measured FFmpeg progress, estimated output size and time remaining when enough information is available.
+- **Playback:** saved volume, shuffle, repeat and last played position; next-track preparation and smoother playback timeline.
+- **Desktop integration:** configurable equalizer, keyboard shortcuts, Linux MPRIS media controls and dependency diagnostics.
+- **Release checks:** optional daily checks for official GitHub versions, without automatic downloads or installation.
+- **Stability:** safe shutdown, bounded caches and automatic regression tests on Linux and Windows.
+
+## Features
+
+### Audio conversion
+
+- Convert audio files locally with FFmpeg; local conversion does not require an online source.
+- Accept supported HTTPS YouTube links only for content you have permission to download. A single video is selected by default; optional playlists are limited to 50 entries.
+- Choose output folder, format and available quality parameters. Optional volume normalization and silence trimming at the start and end.
+- Optional metadata, artwork, SponsorBlock and online music recognition where supported.
+- Existing output files are never silently overwritten; network retries are bounded.
+
+### Audio formats
+
+| Format | Extension | Type |
+| --- | --- | --- |
+| MP3 | `.mp3` | Lossy |
+| AAC | `.aac` | AAC in ADTS stream |
+| M4A | `.m4a` | AAC in MPEG-4 container |
+| OGG | `.ogg` | Vorbis |
+| OPUS | `.opus` | Opus |
+| FLAC | `.flac` | Lossless compressed |
+| WAV | `.wav` | Uncompressed integer PCM (16/24/32-bit) |
+
+Supported options vary by encoder and format. Metadata and artwork support also varies by format and external player. Converting lossy audio to FLAC/WAV does not restore lost sound quality.
+
+### Library and playback
+
+- Search by title, artist or album; display embedded artwork and track information.
+- Animated vinyl record, audio-driven spectrum and timeline, ten-band playback equalizer (Flat, Bass, Rock, Electronic and Vocal presets).
+- Compact Mini Player, background playback and shared play/pause, seeking, volume, repeat and shuffle controls.
+- Prepares the next local track close to the end of playback to reduce transitions. LibVLC 3 does not guarantee sample-accurate gapless playback. Equalizer effects do not change original audio files.
+
+### Settings and diagnostics
+
+- Light, dark and system appearance; configurable resource usage, audio settings and language.
+- CPU and memory monitoring; temperatures only where sensors are available.
+- FFmpeg/FFprobe and VLC dependency checks, optional Linux MPRIS status, manual yt-dlp update and optional GitHub release checking.
+- Saved local queue, settings and playback position. Resuming an interrupted job starts that job again; existing output files remain protected.
+
+### Keyboard shortcuts (focused application window)
+
+| Shortcut | Action |
+| --- | --- |
+| Ctrl + Space | Play / pause |
+| Ctrl + Left / Right | Previous / next track |
+| Ctrl + Up / Down | Volume up / down |
+| Ctrl + M | Mute |
+| Ctrl + Shift + Left / Right | Seek backward / forward |
+| Ctrl + Shift + S | Stop |
 
 ## Screenshots
 
-Real application screenshots from pre-release builds of the 4.0 series. The final interface may differ slightly.
+These are real screenshots from the earlier 4.0-series interface. Version 4.1.0 improves the layout; the live interface may differ.
 
 ### Audio converter
 
@@ -51,107 +119,72 @@ Real application screenshots from pre-release builds of the 4.0 series. The fina
 
 ![Settings Center](docs/screenshots/settings.png)
 
-## Features
+### Diagnostics
 
-### Audio converter
-
-- Convert local audio files or download supported online audio using yt-dlp.
-- Seven output formats, with separate AAC and M4A options.
-- Optional volume normalization and silence trimming at the beginning and end of recordings.
-- Optional SponsorBlock segment removal and online music recognition.
-- Metadata and embedded artwork handling, where supported.
-- Processing queue, progress information, cancellation and configurable output directory.
-- Configurable FFmpeg threads and download fragments.
-- Existing output files are not silently overwritten.
-
-### Media library and player
-
-- Search by title, artist or album.
-- Display embedded artwork and track information.
-- Animated vinyl record with album artwork.
-- Audio-driven spectrum visualization.
-- Playback controls, seeking, volume, repeat and shuffle.
-- Scrollable track list and a dedicated playback area.
-
-### Mini Player
-
-- Compact vinyl-inspired playback interface.
-- Continue playback after closing the main window, when selected.
-- Minimize using the desktop window controls.
-- Reopen the main window without starting a separate playback session.
-
-### Equalizer
-
-- Ten-band playback equalizer.
-- Flat, Bass, Rock, Electronic and Vocal presets.
-- Adjustable preamplification and automatic headroom compensation.
-- Playback-only processing: original audio files remain unchanged.
-
-### Settings and diagnostics
-
-- Light, dark and system appearance modes.
-- Modern file and folder selection.
-- General settings, privacy information and About section.
-- CPU and memory monitoring; temperature information where sensors are available.
-- Dependency and version information.
-- Manual yt-dlp update and GitHub release checking.
-
-## Supported audio formats
-
-| Format | Extension | Description |
-| --- | --- | --- |
-| MP3 | `.mp3` | Widely compatible lossy audio |
-| AAC | `.aac` | AAC audio in an ADTS stream |
-| M4A | `.m4a` | AAC audio in an MPEG-4 container |
-| OGG | `.ogg` | Vorbis audio |
-| OPUS | `.opus` | Efficient Opus audio |
-| FLAC | `.flac` | Lossless compressed audio |
-| WAV | `.wav` | Uncompressed PCM audio |
-
-Artwork and metadata compatibility depends on the format and the external player. In particular, raw AAC and WAV tags may not be recognized by every application. Converting lossy audio to FLAC or WAV does not restore lost audio quality.
+![Diagnostics](docs/screenshots/diagnostics.png)
 
 ## Installation
 
-### Linux — Debian package (recommended)
+### Linux – DEB package (recommended)
 
-Designed for Linux Mint and compatible Debian/Ubuntu-based desktop systems.
-
-1. Download the package from [GitHub Releases](https://github.com/Szaturnusz/SaturnNix/releases), once published, or extract it from the supplied source archive.
-2. Open a terminal in the directory containing the DEB file.
-3. Install and launch:
+Download the DEB package above and open a terminal in the download directory:
 
 ```bash
 sudo apt install ./saturnix-audio_4.1.0_all.deb
 saturnix-audio
 ```
 
-If installing from the extracted source directory, use `./dist/saturnix-audio_4.1.0_all.deb` instead. The application is also available from the desktop application menu.
+The package declares Python 3, venv, Tk, FFmpeg and VLC dependencies. On first launch, Internet access may be required to install Python packages into the user-owned virtual environment. Launch from the application menu or the terminal as a normal user, not as root. The package replaces the legacy `ytdownmp3` package while retaining its user configuration directory.
 
-Internet access is required on first launch to install Python dependencies into a user-owned virtual environment. Run the application as a regular user, not as root. The package replaces the legacy `ytdownmp3` package while retaining its user configuration directory.
+### Windows x64 – EXE installer
 
-### Linux — run from source
+1. Install FFmpeg and FFprobe (both available on PATH) and VLC Media Player separately.
+2. Download and run `SaturnNix-Setup-4.1.0.exe`.
+3. Start SaturnNix Audio Studio from the Start menu.
+
+The installer is per-user and does not require administrative privileges. The compiled application contains its Python runtime; a separate Python installation is not needed to use it.
+
+### Windows x64 – portable
+
+1. Install FFmpeg, FFprobe and VLC as described above.
+2. Download and extract the complete portable ZIP to a folder.
+3. Run `SaturnNix.exe` and keep the extracted files together.
+
+## Run or build from source
+
+The verified release sources are available through the [v4.1.0 tag](https://github.com/Szaturnusz/SaturnNix/tree/v4.1.0).
+
+### Linux
 
 ```bash
-git clone https://github.com/Szaturnusz/SaturnNix.git
-cd YTDownMp3
+git clone --branch v4.1.0 https://github.com/Szaturnusz/SaturnNix.git
+cd SaturnNix
 bash install-linux.sh
 bash run.sh
 ```
 
-Run these commands from the directory containing `main.py` and the installation scripts. If the repository contains an enclosing `Saturnix-Audio-Studio` directory, enter it first.
-
-### Build a Linux DEB package
+To build the Linux DEB from the source directory:
 
 ```bash
 bash build_linux.sh
 sudo apt install ./dist/saturnix-audio_4.1.0_all.deb
 ```
 
-### Windows — source and portable build
+### Windows
 
-Windows build scripts are included. Install Python, FFmpeg (available on PATH) and VLC with matching Python architecture. Run `run.bat` to start from source or `build_windows.bat` to create a portable PyInstaller build in `dist/SaturnNix/`.
+Use 64-bit Python 3.12 (the CI-tested version), FFmpeg/FFprobe on PATH and 64-bit VLC. To build the installer, install Inno Setup 6 as well. Run the following in Command Prompt from the source directory:
 
-Windows runtime compatibility has not been fully validated for this release. The Linux DEB is the primary distribution package.
+```bat
+run.bat
+```
+
+Create the portable application and EXE installer:
+
+```bat
+build_windows.bat
+```
+
+For the portable build only, use `build_windows.bat --portable`. Output is written to `dist\SaturnNix\` and `dist\SaturnNix-Setup-4.1.0.exe` (when building the installer).
 
 ## Supported languages
 
@@ -172,104 +205,60 @@ Windows runtime compatibility has not been fully validated for this release. The
 | Turkish | Türkçe | `tr` |
 | Greek | Ελληνικά | `el` |
 
-Version 4.0.2 expands translations for settings, privacy, diagnostics and converter descriptions. Some untranslated strings and third-party messages may still appear in English or Hungarian. Version 4.0.3 adds native settings header descriptions in all 14 languages and initializes localized widgets explicitly. Translation feedback is welcome.
+Some third-party messages or untranslated strings may appear in English or Hungarian. Translation feedback is welcome.
 
 ## Technology
 
 | Component | Technology |
 | --- | --- |
-| Application | Python |
+| Application | Python 3 |
 | Desktop interface | CustomTkinter / Tkinter |
 | Audio conversion | FFmpeg / FFprobe |
-| Online downloads | yt-dlp |
+| Authorized online downloads | yt-dlp |
 | Playback | VLC / python-vlc |
-| Metadata | Mutagen |
-| Music recognition | ShazamIO |
-| Artwork | Pillow |
-| Spectrum processing | NumPy |
-| System monitoring | psutil |
-| Packaging | DEB / PyInstaller |
+| Metadata and artwork | Mutagen / Pillow |
+| Optional music recognition | ShazamIO |
+| Spectrum and system monitoring | NumPy / psutil |
+| Linux media controls | D-Bus / MPRIS 2 |
+| Packaging | DEB / PyInstaller / Inno Setup |
 
 ## Development and testing
 
-The source is modular: `main.py` contains the main interface, `engine.py` handles conversion and downloading, `player.py` handles playback, `mini_player.py` provides the compact player, `visualizer.py` handles spectrum processing and `localization.py` contains translations.
+The modular source separates the interface, conversion engine, job queue, library, player, metadata, localization and diagnostics.
 
-After installing the dependencies, run the automated test suite:
+Run the automated suite after installing dependencies:
 
 ```bash
-.venv/bin/python -m unittest discover -v
+python -m unittest discover -v
 ```
 
-Desktop rendering, audio device behavior, online services and every language still require runtime validation on target systems.
+Use the installed project's virtual environment Python if it is not already activated.
+
+The [4.1.0 release build](https://github.com/Szaturnusz/SaturnNix/actions/runs/53195921115) passed Linux and Windows CI, including Linux GUI and isolated MPRIS tests, plus Windows portable and installed executable smoke tests. Local validation also exercised multiple audio formats, a 100-job queue, a five-minute conversion, output collision handling and compact/normal GUI layouts. Audio devices and display behavior can vary on individual computers.
 
 ## Privacy and responsible use
 
-Local conversion and playback can operate without online recognition. Optional online recognition sends audio data to an external service. Downloads, online artwork, SponsorBlock and update checks may contact external services. Use these features only when appropriate.
+Local playback and conversion do not require online recognition. Optional recognition sends audio data to an external service. Downloads, online artwork, SponsorBlock and release checks may also contact external services. Use these features only as appropriate.
 
-Download or convert content only when you have the necessary rights or permission, and comply with applicable laws and service terms. SaturnNix Audio Studio does not grant rights to third-party content.
+Download or convert material only when you have the necessary rights or permission, in compliance with applicable law and service terms. SaturnNix Audio Studio does not grant rights to third-party content.
 
-## Release information
+## Support
 
-**4.1.0 — Free Edition**
+- [Report bugs or request features](https://github.com/Szaturnusz/SaturnNix/issues)
+- [View official release notes and downloads](https://github.com/Szaturnusz/SaturnNix/releases)
 
-- Expanded multilingual interface coverage.
-- Translated additional settings, privacy and diagnostic descriptions.
-- Retained the redesigned converter, vinyl player, Mini Player and equalizer.
-- Linux DEB packaging with stable version numbering.
-
-See [GitHub Releases](https://github.com/Szaturnusz/SaturnNix/releases) for published builds and future updates.
-
-## Feedback and support
-
-Report bugs or request features through [GitHub Issues](https://github.com/Szaturnusz/SaturnNix/issues). Include the application version, operating system, affected audio format, reproduction steps and relevant error messages. Remove private information from logs before sharing.
+Include your app version, operating system, affected format, steps to reproduce and relevant error messages. Remove private information from logs before sharing.
 
 ## License
 
-Free Edition describes the product edition, not an open-source license. Refer to the repository's license terms, if provided. Third-party components remain subject to their respective licenses.
+Free Edition describes the product edition, not an open-source license. Third-party components remain subject to their own license terms.
 
 ---
 
 <div align="center">
 
-**SaturnNix Audio Studio — Developed by Szaturnusz**
+**SaturnNix Audio Studio · Developed by Szaturnusz**
 
 Made in Hungary · Free Edition · 4.1.0
 
 </div>
-
-## Fejlesztői indítás Linuxon
-A projektmappában a `./run.sh` a projekt saját virtuális környezetét használja, vagy a már telepített SaturnNix meglévő Python-környezetét. A telepített alkalmazást nem írja felül.
-
-
-## 4.0.6 – Core improvements
-- Check supported links before queuing. Single track by default; enable the explicit playlist option for up to 50 entries.
-- Local conversion reports measured FFmpeg progress when duration is known, followed by metadata and final saving. Unknown duration never fabricates a percentage.
-- Remember volume, shuffle and repeat across clean restarts. Shuffle excludes the currently playing track if alternatives exist; player and mini-player share the same controls.
-- No new web platforms, external services or playback modules.
-
-## 4.0.7 – Reliability and quality
-- Temporary network failures: bounded retry, never alternate sources or authorization bypass.
-- Per-job bitrate/sample-rate options, with Auto preserving prior encoder defaults. Lossless formats disable bitrate, and each format exposes conservative bitrate/rate choices compatible with mono and stereo sources.
-- Atomic local job queue; pending and interrupted work is restored paused on restart. Resume explicitly; interrupted tasks start from the beginning and existing files remain protected from overwrite. The pause button stops the next job, not the current one.
-- Last played position is saved periodically and on exit. When that same track is played after restart it resumes from the saved position. Existing restore-session setting still determines whether the track is selected on launch.
-- Bounded thumbnail metadata cache (512 entries), debounced library search, hidden player animations and spectrum timers slow down; background waveform decoding uses one FFmpeg thread.
-
-## 4.0.8 – Usability and desktop support
-- Failed jobs are preserved locally with a categorized, sanitized error. Retry or remove individual failed jobs from the queue; retry never overwrites existing output.
-- File-size estimation uses local decoded media duration, codec and requested bitrate/rate; FLAC and automatic OGG yield no invented estimate. Conversion ETA uses measured progress. Size of saved output is shown afterward.
-- Linux desktop media controls use the local MPRIS 2 session bus (title, state, volume, seek, next/previous). No network service. Keyboard shortcuts work in focused windows on Linux and Windows: Ctrl+Space play/pause, Ctrl+Left/Right previous/next, Ctrl+Up/Down volume, Ctrl+M mute, Ctrl+Shift+Left/Right seek, Ctrl+Shift+S stop.
-- Optional daily check of official GitHub releases, enabled by default; no automatic download or installation. Disable in Settings.
-- Linux DEB and Windows build workflow: on Windows with Python, FFmpeg/FFprobe, VLC and Inno Setup 6 installed, run build_windows.bat for the portable and per-user installer. Use --portable for portable only. The Windows application requires FFmpeg/FFprobe on PATH and VLC installed separately. No third-party binaries are embedded.
-
-## 4.0.9 – Queue, audio output and playback polish
-- Stable job IDs and per-job state/progress; remove a single pending job or cancel the exact active job without affecting another task. Existing queue files migrate automatically.
-- WAV output now offers 16-, 24- or 32-bit integer PCM. All formats offer automatic, mono or stereo channel selection. Estimates reflect the chosen depth/channels.
-- Local next-track media is prepared near the end of playback; audio starts before updating artwork. The playback transition/timeline is checked at 100 ms while playing rather than 500 ms, with a smoothed clock. LibVLC 3 does not guarantee sample-accurate truly gapless playback; this is a reduced-latency transition, not a crossfade or a change to the playback engine.
-- Startup dependency checks are local and optional MPRIS is reported separately. Click the dependency status for diagnostics and OS-appropriate repair guidance; nothing is installed automatically.
-
-## 4.1.0 – Stability release
-- Adaptive compact layout: three format columns on narrow screens, responsive player artwork and timeline, minimum visible nested track-list area, scrollable outer player workspace on short windows, settings tabs above the form.
-- Safe shutdown cancels Tk timers before destroying widgets and releases the journal lock; no production settings or media are changed by tests.
-- Canonical GitHub repository: Szaturnusz/SaturnNix. Release checks no longer rely on the old redirecting URL.
-- Release verification includes local multi-format encoding, queue persistence/pressure, collision safety, MPRIS, native silent VLC, actual small/normal desktop GUI, and extracted DEB runtime.
-- Windows: independent build workflow compiles a portable application and per-user Inno Setup installer, then smoke-tests the installed executable.
