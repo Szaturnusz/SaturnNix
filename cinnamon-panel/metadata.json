@@ -1,0 +1,9 @@
+{
+  "uuid": "saturnix-panel@szaturnusz",
+  "name": "SaturnNix Panel Player",
+  "description": "Inline music controls and animated vinyl artwork in free Cinnamon panel space.",
+  "icon": "multimedia-player",
+  "max-instances": 1,
+  "version": "4.1.3",
+  "author": "Szaturnusz"
+}
