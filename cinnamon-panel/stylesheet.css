@@ -1,0 +1,5 @@
+.saturnix-panel { spacing: 2px; padding: 0 3px; }
+.saturnix-control { padding: 0; border-radius: 6px; }
+.saturnix-control:hover, .saturnix-control:focus { background-color: rgba(125,155,255,0.22); }
+.saturnix-control:active { background-color: rgba(125,155,255,0.45); }
+.saturnix-control:insensitive { opacity: 0.45; }

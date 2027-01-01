@@ -1,6 +1,6 @@
 import json, urllib.request
 from packaging.version import Version
-CURRENT='4.1.0'
+CURRENT='4.1.3'
 URL='https://api.github.com/repos/Szaturnusz/SaturnNix/releases/latest'
 RELEASES_PAGE='https://github.com/Szaturnusz/SaturnNix/releases'
 

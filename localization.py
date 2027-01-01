@@ -229,3 +229,17 @@ V409_ROWS={
 for lang,row in V409_ROWS.items():
     for key,value in zip(V409_KEYS,row.split('|')):TABLE[lang].setdefault(key,value)
 KEYS=tuple(TABLE['en'])
+
+# Desktop tray menu; reuse existing translated player commands.
+TRAY_KEYS=('Előző zeneszám','Következő zeneszám','Némítás','Kilépés')
+TRAY_ROWS={
+'en':'Previous track|Next track|Mute|Exit','de':'Vorheriger Titel|Nächster Titel|Stumm|Beenden',
+'fr':'Titre précédent|Titre suivant|Muet|Quitter','es':'Pista anterior|Pista siguiente|Silenciar|Salir',
+'it':'Brano precedente|Brano successivo|Muto|Esci','ru':'Предыдущий трек|Следующий трек|Без звука|Выход',
+'sv':'Föregående spår|Nästa spår|Ljud av|Avsluta','no':'Forrige spor|Neste spor|Demp|Avslutt',
+'sk':'Predchádzajúca skladba|Nasledujúca skladba|Stlmiť|Ukončiť','ro':'Piesa anterioară|Piesa următoare|Mut|Ieșire',
+'hr':'Prethodna pjesma|Sljedeća pjesma|Isključi zvuk|Izlaz','tr':'Önceki parça|Sonraki parça|Sessiz|Çıkış',
+'el':'Προηγούμενο κομμάτι|Επόμενο κομμάτι|Σίγαση|Έξοδος'}
+for lang,row in TRAY_ROWS.items():TABLE[lang].update(zip(TRAY_KEYS,row.split('|')))
+
+KEYS=tuple(TABLE["en"])

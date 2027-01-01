@@ -50,7 +50,7 @@ class SettingsCenter:
         if name=='Általános':
             self.label(self.content,'További beállítások',15,True).pack(anchor='w',pady=(8,2)); self.switch('Automatikus lejátszás','Kiválasztott fájl azonnali lejátszása','autoplay'); self.switch('Értesítések','Feldolgozás befejezésének jelzése','notifications'); self.switch('Mini lejátszó indítása','Mini lejátszó megnyitása indításkor','mini_start'); self.switch('Utolsó munkamenet visszaállítása','Utolsó kiválasztott zeneszám betöltése','restore_session'); self.switch('Automatikus frissítéskeresés','Napi ellenőrzés a hivatalos GitHub-kiadásokhoz.','auto_update')
         if name=='Adatvédelem': self.label(self.content,'Az online zenefelismerés hangadatot küldhet. A konvertálóban külön engedélyezhető.',13).pack(anchor='w')
-        if name=='Névjegy': self.label(self.content,'SaturnNix Audio Studio 4.1.0 • Free Edition',16,True).pack(anchor='w'); self.label(self.content,self.app.tr('Fejlesztő')+': Szaturnusz').pack(anchor='w')
+        if name=='Névjegy': self.label(self.content,'SaturnNix Audio Studio 4.1.3 • Free Edition',16,True).pack(anchor='w'); self.label(self.content,self.app.tr('Fejlesztő')+': Szaturnusz').pack(anchor='w')
     def pick(self):
         from modern_picker import choose
         p=choose(self.app,directory=True)
