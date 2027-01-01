@@ -8,43 +8,43 @@
 
 Free desktop audio converter, music player and media library for Linux and Windows.
 
-[![Version](https://img.shields.io/badge/version-4.1.0-blue)](https://github.com/Szaturnusz/SaturnNix/releases/tag/v4.1.0)
+[![Version](https://img.shields.io/badge/version-4.1.3-blue)](https://github.com/Szaturnusz/SaturnNix/releases/tag/v4.1.3)
 ![Edition](https://img.shields.io/badge/edition-Free-2563eb)
 ![Linux](https://img.shields.io/badge/Linux-DEB-FCC624?logo=linux&logoColor=black)
 ![Windows](https://img.shields.io/badge/Windows-x64-0078D4?logo=windows)
 ![Languages](https://img.shields.io/badge/languages-14-5865F2)
 [![Build](https://github.com/Szaturnusz/SaturnNix/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/Szaturnusz/SaturnNix/actions/workflows/build.yml)
 
-[Downloads](#downloads) · [What's new](#whats-new-in-410) · [Features](#features) · [Screenshots](#screenshots) · [Installation](#installation) · [Support](#support)
+[Downloads](#downloads) · [What's new](#whats-new-in-413) · [Features](#features) · [Screenshots](#screenshots) · [Installation](#installation) · [Support](#support)
 
 </div>
 
 ## Downloads
 
-**Latest stable release: 4.1.0 – Free Edition**
+**Latest stable release: 4.1.3 – Free Edition**
 
 | Platform | Package | Download |
 | --- | --- | --- |
-| Linux Mint / Ubuntu / Debian | DEB installer | [Download DEB](https://github.com/Szaturnusz/SaturnNix/releases/download/v4.1.0/saturnix-audio_4.1.0_all.deb) |
-| Windows x64 | EXE installer | [Download EXE](https://github.com/Szaturnusz/SaturnNix/releases/download/v4.1.0/SaturnNix-Setup-4.1.0.exe) |
-| Windows x64 | Portable ZIP | [Download ZIP](https://github.com/Szaturnusz/SaturnNix/releases/download/v4.1.0/SaturnNix-4.1.0-Windows-Portable.zip) |
+| Linux Mint / Ubuntu / Debian | DEB installer | [Download DEB](https://github.com/Szaturnusz/SaturnNix/releases/download/v4.1.3/saturnix-audio_4.1.3_all.deb) |
+| Windows x64 | EXE installer | [Download EXE](https://github.com/Szaturnusz/SaturnNix/releases/download/v4.1.3/SaturnNix-Setup-4.1.3.exe) |
+| Windows x64 | Portable ZIP | [Download ZIP](https://github.com/Szaturnusz/SaturnNix/releases/download/v4.1.3/SaturnNix-4.1.3-Windows-Portable.zip) |
 
-[Release notes and all downloads](https://github.com/Szaturnusz/SaturnNix/releases/tag/v4.1.0)
+[Release notes and all downloads](https://github.com/Szaturnusz/SaturnNix/releases/tag/v4.1.3)
 
 ## About
 
 SaturnNix Audio Studio brings local audio conversion, authorized online audio downloading, a searchable music library and a vinyl-inspired player into one application. Developed by **Szaturnusz**, Hungary.
 
-## What's new in 4.1.0
+## What's new in 4.1.3
 
-- **Responsive interface:** improved narrow-window layouts, scrolling, player artwork, track list and Settings Center.
-- **Reliable queue:** up to 100 conversion jobs, saved locally; explicit resume after restart, individual cancellation and failed-job retry.
-- **Audio quality:** format-specific bitrate and sample rate, mono/stereo selection, WAV 16-, 24- or 32-bit integer PCM.
-- **Progress:** measured FFmpeg progress, estimated output size and time remaining when enough information is available.
-- **Playback:** saved volume, shuffle, repeat and last played position; next-track preparation and smoother playback timeline.
-- **Desktop integration:** configurable equalizer, keyboard shortcuts, Linux MPRIS media controls and dependency diagnostics.
-- **Release checks:** optional daily checks for official GitHub versions, without automatic downloads or installation.
-- **Stability:** safe shutdown, bounded caches and automatic regression tests on Linux and Windows.
+- **Native Cinnamon panel player (Linux Mint):** animated vinyl artwork and individual previous, play/pause and next controls appear in available panel space only when the main or mini window is minimized. Clicking the record restores the main window.
+- **Automatic panel layout:** adapts to free space without covering other applets; hides if too little space remains, and stops its animation when restored or closed.
+- **Mini player:** explicit sidebar button or Ctrl + Shift + M switches to the compact player without interrupting playback. Its restore button returns to the main window.
+- **Clean window behavior:** X exits directly without a popup or opening another window. Removed the duplicate menu-based notification-area icon.
+- **Shared playback:** panel, keyboard, mini and main controls use the same VLC engine, MPRIS metadata and current cover. Linux desktops without Cinnamon retain ordinary window minimization and compatible MPRIS controls.
+- **Stable foundation:** retains the responsive layout, persistent conversion queue, seven output formats, per-job audio quality options, next-track preparation, equalizer, diagnostics, 14 languages and optional update checks.
+
+See [panel behavior and compatibility](docs/4.1.3-panel-visibility.md) for details.
 
 ## Features
 
@@ -74,7 +74,8 @@ Supported options vary by encoder and format. Metadata and artwork support also 
 
 - Search by title, artist or album; display embedded artwork and track information.
 - Animated vinyl record, audio-driven spectrum and timeline, ten-band playback equalizer (Flat, Bass, Rock, Electronic and Vocal presets).
-- Compact Mini Player, background playback and shared play/pause, seeking, volume, repeat and shuffle controls.
+- Compact Mini Player via sidebar or Ctrl + Shift + M, background playback and shared play/pause, seeking, volume, repeat and shuffle controls.
+- Linux Mint Cinnamon native minimized-only panel controls with a spinning record containing the current track artwork. Click the record to restore the main window. Other Linux desktops use compatible MPRIS controls; the Cinnamon panel is not available on Windows.
 - Prepares the next local track close to the end of playback to reduce transitions. LibVLC 3 does not guarantee sample-accurate gapless playback. Equalizer effects do not change original audio files.
 
 ### Settings and diagnostics
@@ -94,10 +95,11 @@ Supported options vary by encoder and format. Metadata and artwork support also 
 | Ctrl + M | Mute |
 | Ctrl + Shift + Left / Right | Seek backward / forward |
 | Ctrl + Shift + S | Stop |
+| Ctrl + Shift + M | Open Mini Player |
 
 ## Screenshots
 
-These are real screenshots from the earlier 4.0-series interface. Version 4.1.0 improves the layout; the live interface may differ.
+The main-window screenshots show the earlier 4.0-series interface. The Cinnamon panel image is a screenshot of the current native 4.1.3 controls.
 
 ### Audio converter
 
@@ -110,6 +112,12 @@ These are real screenshots from the earlier 4.0-series interface. Version 4.1.0 
 ### Mini Player
 
 ![Mini Player](docs/screenshots/mini-player.png)
+
+### Native Cinnamon panel player (4.1.3)
+
+![Minimized-only Cinnamon panel: spinning vinyl, previous, play/pause and next](docs/screenshots/cinnamon-panel.png)
+
+Appears only while a SaturnNix window is minimized; restoring the app hides it.
 
 ### Equalizer
 
@@ -130,16 +138,16 @@ These are real screenshots from the earlier 4.0-series interface. Version 4.1.0 
 Download the DEB package above and open a terminal in the download directory:
 
 ```bash
-sudo apt install ./saturnix-audio_4.1.0_all.deb
+sudo apt install ./saturnix-audio_4.1.3_all.deb
 saturnix-audio
 ```
 
-The package declares Python 3, venv, Tk, FFmpeg and VLC dependencies. On first launch, Internet access may be required to install Python packages into the user-owned virtual environment. Launch from the application menu or the terminal as a normal user, not as root. The package replaces the legacy `ytdownmp3` package while retaining its user configuration directory.
+The package declares Python 3, venv, Tk, FFmpeg and VLC dependencies. On first launch, Internet access may be required to install Python packages into the user-owned virtual environment. Launch from the application menu or the terminal as a normal user, not as root. The package replaces the legacy `ytdownmp3` package while retaining its user configuration directory. On Cinnamon, first normal launch installs the SaturnNix panel applet for the current user. Removing it from the panel is respected.
 
 ### Windows x64 – EXE installer
 
 1. Install FFmpeg and FFprobe (both available on PATH) and VLC Media Player separately.
-2. Download and run `SaturnNix-Setup-4.1.0.exe`.
+2. Download and run `SaturnNix-Setup-4.1.3.exe`.
 3. Start SaturnNix Audio Studio from the Start menu.
 
 The installer is per-user and does not require administrative privileges. The compiled application contains its Python runtime; a separate Python installation is not needed to use it.
@@ -152,12 +160,12 @@ The installer is per-user and does not require administrative privileges. The co
 
 ## Run or build from source
 
-The verified release sources are available through the [v4.1.0 tag](https://github.com/Szaturnusz/SaturnNix/tree/v4.1.0).
+The verified release sources are available through the [v4.1.3 tag](https://github.com/Szaturnusz/SaturnNix/tree/v4.1.3).
 
 ### Linux
 
 ```bash
-git clone --branch v4.1.0 https://github.com/Szaturnusz/SaturnNix.git
+git clone --branch v4.1.3 https://github.com/Szaturnusz/SaturnNix.git
 cd SaturnNix
 bash install-linux.sh
 bash run.sh
@@ -167,7 +175,7 @@ To build the Linux DEB from the source directory:
 
 ```bash
 bash build_linux.sh
-sudo apt install ./dist/saturnix-audio_4.1.0_all.deb
+sudo apt install ./dist/saturnix-audio_4.1.3_all.deb
 ```
 
 ### Windows
@@ -184,7 +192,7 @@ Create the portable application and EXE installer:
 build_windows.bat
 ```
 
-For the portable build only, use `build_windows.bat --portable`. Output is written to `dist\SaturnNix\` and `dist\SaturnNix-Setup-4.1.0.exe` (when building the installer).
+For the portable build only, use `build_windows.bat --portable`. Output is written to `dist\SaturnNix\` and `dist\SaturnNix-Setup-4.1.3.exe` (when building the installer).
 
 ## Supported languages
 
@@ -220,6 +228,7 @@ Some third-party messages or untranslated strings may appear in English or Hunga
 | Optional music recognition | ShazamIO |
 | Spectrum and system monitoring | NumPy / psutil |
 | Linux media controls | D-Bus / MPRIS 2 |
+| Native Cinnamon panel | Cinnamon applet / CJS, St and Clutter |
 | Packaging | DEB / PyInstaller / Inno Setup |
 
 ## Development and testing
@@ -234,7 +243,7 @@ python -m unittest discover -v
 
 Use the installed project's virtual environment Python if it is not already activated.
 
-The [4.1.0 release build](https://github.com/Szaturnusz/SaturnNix/actions/runs/53195921115) passed Linux and Windows CI, including Linux GUI and isolated MPRIS tests, plus Windows portable and installed executable smoke tests. Local validation also exercised multiple audio formats, a 100-job queue, a five-minute conversion, output collision handling and compact/normal GUI layouts. Audio devices and display behavior can vary on individual computers.
+The [GitHub Actions build](https://github.com/Szaturnusz/SaturnNix/actions/workflows/build.yml) runs Linux and Windows verification, including Linux GUI and isolated MPRIS tests, plus Windows portable and installed executable smoke tests. Version 4.1.3 was locally verified on Linux Mint Cinnamon with real minimize/restore transitions, a native panel applet, pause/resume, previous/next and cover restoration, using silent test fixtures. Audio devices and display behavior can vary on individual computers.
 
 ## Privacy and responsible use
 
@@ -259,6 +268,6 @@ Free Edition describes the product edition, not an open-source license. Third-pa
 
 **SaturnNix Audio Studio · Developed by Szaturnusz**
 
-Made in Hungary · Free Edition · 4.1.0
+Made in Hungary · Free Edition · 4.1.3
 
 </div>

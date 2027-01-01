@@ -52,10 +52,10 @@ class LibraryPanel(AdaptivePanel):
 
 class App(ctk.CTk):
     def __init__(self,data_dir=None,test_mode=False):
-        super().__init__(className="SaturnNix"); self.test_mode=bool(test_mode); self.responsive_mode=None; self.player_art_size=220
+        super().__init__(className="SaturnNix"); self.test_mode=bool(test_mode); self.panel_install_allowed=data_dir is None; self.panel_artwork=None; self.responsive_mode=None; self.player_art_size=220
         if self.test_mode:self.withdraw();self.overrideredirect(True);self.attributes('-alpha',0.0)
-        self._set_app_icon(); self.assets=Assets(); self.track_rows={}; self.title('SaturnNix Audio Studio 4.1.0'); self.geometry('1180x800'); self.minsize(780,600); ctk.set_default_color_theme('blue'); self.localized_widgets=[]; self.draft={}; self.nav={}; self.eq_values=[0.0]*10; self.eq_preamp=0; self.eq_enabled=True; self.eq_safe=True; self.eq_pending=None; self.volume_value=100; self.current_page=None; self.logs=[]; self.pages={}; self.folder_labels=[]
-        self.player=None; self.selected=None; self.playing_path=None; self.track_paths=[]; self.repeat_track=False; self.shuffle_tracks=False; self.metadata_cache={}; self.seek_drag=False; self.protocol('WM_DELETE_WINDOW',self.close_app); self.events=queue.Queue(); self.cancel=threading.Event(); self.shutdown=threading.Event(); self.queue_run=threading.Event(); self.progress_state=(0.0, "Készen áll"); self.estimate_state=None; self.media=None; self.dependency_state=None; self.dependency_busy=False; self.active_job_progress={}; self.next_plan=None; self.next_probe=0; self.main_clock=None; self.selected_media={}; self.playing_media={}; self.folder=str(pathlib.Path.home()/'Downloads'/'YT_Music'); self.local=None
+        self._set_app_icon(); self.assets=Assets(); self.track_rows={}; self.title('SaturnNix Audio Studio 4.1.3'); self.geometry('1180x800'); self.minsize(780,600); ctk.set_default_color_theme('blue'); self.localized_widgets=[]; self.draft={}; self.nav={}; self.eq_values=[0.0]*10; self.eq_preamp=0; self.eq_enabled=True; self.eq_safe=True; self.eq_pending=None; self.volume_value=100; self.current_page=None; self.logs=[]; self.pages={}; self.folder_labels=[]
+        self.player=None; self.selected=None; self.playing_path=None; self.track_paths=[]; self.repeat_track=False; self.shuffle_tracks=False; self.metadata_cache={}; self.seek_drag=False; self.protocol('WM_DELETE_WINDOW',self.close_app); self.events=queue.Queue(); self.cancel=threading.Event(); self.shutdown=threading.Event(); self.queue_run=threading.Event(); self.progress_state=(0.0, "Készen áll"); self.estimate_state=None; self.media=None; self.mini=None; self.dependency_state=None; self.dependency_busy=False; self.active_job_progress={}; self.next_plan=None; self.next_probe=0; self.main_clock=None; self.selected_media={}; self.playing_media={}; self.folder=str(pathlib.Path.home()/'Downloads'/'YT_Music'); self.local=None
         data=pathlib.Path(data_dir) if data_dir is not None else pathlib.Path.home()/'.ytdownmp3'; data.mkdir(parents=True,exist_ok=True)
         try: self.jobs=DurableQueue(data/'jobs-v1.json')
         except (OSError,RuntimeError) as exc:
@@ -66,13 +66,14 @@ class App(ctk.CTk):
         from PIL import Image
         self.brand_icon=ctk.CTkImage(Image.open(pathlib.Path(__file__).with_name('app_icon.png')),size=(64,64))
         self.brand_art=ctk.CTkLabel(side,text='',image=self.brand_icon);self.brand_art.pack(pady=(18,0))
-        ctk.CTkLabel(side,text='SaturnNix',font=('Arial',24,'bold')).pack(pady=(8,2)); ctk.CTkLabel(side,text='AUDIO STUDIO  /  4.0',text_color=('#475569','#94a3b8')).pack(pady=(0,24))
+        ctk.CTkLabel(side,text='SaturnNix',font=('Arial',24,'bold')).pack(pady=(8,2)); ctk.CTkLabel(side,text='AUDIO STUDIO  /  4.1',text_color=('#475569','#94a3b8')).pack(pady=(0,24))
         for label,fn in [('Konvertáló',self.show_converter),('Médiakönyvtár',self.history),('Equalizer',self.equalizer),('Beállítások',self.settings_page),('Diagnosztika',self.diagnostics)]: self.nav[label]=self.localized(ctk.CTkButton(side,text=self.tr(label),image=self.assets.icon({'Konvertáló':'download','Médiakönyvtár':'library','Equalizer':'equalizer','Könyvtáreszközök':'tools','Beállítások':'settings','Diagnosztika':'diagnostics'}[label]),compound='left',font=('Arial',14),command=lambda f=fn,k=label:self.navigate(k,f),anchor='w',height=40,width=190,fg_color='transparent',text_color=('#172033','#e2e8f0'),hover_color=('#cbd5e1','#334155')), 'text', label); self.nav[label].pack(padx=12,pady=3)
+        self.mini_button=self.localized(ctk.CTkButton(side,text=self.tr('Mini lejátszó'),image=self.assets.icon('play',18),compound='left',command=self.mini_player,width=190,height=34,fg_color='#4268c5'),'text','Mini lejátszó'); self.mini_button.pack(padx=12,pady=(8,2))
         self.dependency_notice=ctk.CTkButton(side,text=self.tr('Függőségek ellenőrzése'),command=self.show_dependencies,width=190,fg_color='#475569'); self.dependency_notice.pack(padx=12,pady=8)
         self.update_notice=ctk.CTkButton(side,text='',command=self.open_releases,width=190,fg_color='#4566c4'); self.available_update=None
         self.stats=ctk.CTkLabel(side,text=''); self.stats.pack(side='bottom',pady=20)
         self.page_host=ctk.CTkFrame(self,corner_radius=0,fg_color=('#f4f6fb','#101522')); self.page_host.grid(row=0,column=1,sticky='nsew',padx=12,pady=12); self.page_host.grid_rowconfigure(0,weight=1); self.page_host.grid_columnconfigure(0,weight=1); self.bind_all('<MouseWheel>',self.scroll_page); self.bind_all('<Button-4>',self.scroll_page); self.bind_all('<Button-5>',self.scroll_page); self.navigate('Konvertáló',self.show_converter); self.after(200,self.poll); self.worker=threading.Thread(target=self.work,daemon=True); self.worker.start(); self.after_idle(self.restore_settings_session); self.after_idle(self.show_queue_notice); self.bind_media_shortcuts(); self.after(100,self.playback_tick)
-        if not self.test_mode:self.after_idle(self.start_media); self.after(1800,self.maybe_check_updates); self.after(800,self.start_dependency_check)
+        if not self.test_mode:self.after_idle(self.start_media); self.after_idle(self.start_cinnamon_panel); self.after(1800,self.maybe_check_updates); self.after(800,self.start_dependency_check)
         self.bind('<Configure>',self.resize_layout,add='+');self.after_idle(self.resize_layout)
     def resize_layout(self,event=None):
         if event is not None and event.widget is not self:return
@@ -89,7 +90,7 @@ class App(ctk.CTk):
         self.brand_art.pack_configure(pady=(8 if compact_height else 18,0))
         for button in self.nav.values():
             button.configure(width=nav_width,height=34 if compact_height else 40,font=('Arial',12 if compact_width else 14));button.pack_configure(padx=8 if compact_width else 12,pady=2 if compact_height else 3)
-        for button in (self.dependency_notice,self.update_notice):button.configure(width=nav_width,height=32)
+        for button in (self.dependency_notice,self.update_notice,self.mini_button):button.configure(width=nav_width,height=32)
         self.stats.pack_configure(pady=8 if compact_height else 20)
         if hasattr(self,'formats_frame'):
             columns=3 if compact_width else 4
@@ -149,8 +150,18 @@ class App(ctk.CTk):
             from mpris_control import MediaBridge
             self.media=MediaBridge(self.events)
         except (ImportError,OSError,RuntimeError):self.media=None
+    def start_cinnamon_panel(self):
+        if not self.panel_install_allowed or self.shutdown.is_set():return
+        if not sys.platform.startswith('linux') or 'cinnamon' not in os.environ.get('XDG_CURRENT_DESKTOP','').lower():return
+        def worker():
+            try:
+                from panel_install import install_panel
+                install_panel(self.config_path.parent/'cinnamon-panel-installed')
+            except Exception:
+                pass
+        threading.Thread(target=worker,daemon=True).start()
     def bind_media_shortcuts(self):
-        actions={'<Control-space>':('toggle',None),'<Control-Right>':('next',None),'<Control-Left>':('previous',None),'<Control-Up>':('volume_delta',5),'<Control-Down>':('volume_delta',-5),'<Control-m>':('mute',None),'<Control-Shift-S>':('stop',None),'<Control-Shift-Left>':('relative_seek',-5),'<Control-Shift-Right>':('relative_seek',5)}
+        actions={'<Control-Shift-M>':('mini',None),'<Control-space>':('toggle',None),'<Control-Right>':('next',None),'<Control-Left>':('previous',None),'<Control-Up>':('volume_delta',5),'<Control-Down>':('volume_delta',-5),'<Control-m>':('mute',None),'<Control-Shift-S>':('stop',None),'<Control-Shift-Left>':('relative_seek',-5),'<Control-Shift-Right>':('relative_seek',5)}
         for key,(action,value) in actions.items():
             def handler(event,a=action,v=value):
                 if event.widget.winfo_class() in ('Entry','TEntry','Text','Spinbox','TCombobox'):return None
@@ -159,12 +170,16 @@ class App(ctk.CTk):
             except tk.TclError:pass
     def media_action(self,action,value):
         if action=='raise':self.restore_main();return
+        if action=='mini':self.mini_player();return
+        if action=='exit':self.exit_app();return
         p=self.player.player if self.player else None
         state=p.get_state() if p else None
         if action in ('toggle','play','pause'):
             if p and self.playing_path and state in (self.player.vlc.State.Playing,self.player.vlc.State.Paused):
                 if action=='toggle' or (action=='play' and state==self.player.vlc.State.Paused) or (action=='pause' and state==self.player.vlc.State.Playing):self.player.pause()
-            elif action!='pause' and self.selected:self.play_track(self.selected)
+            elif action!='pause':
+                if self.selected:self.play_track(self.selected)
+                elif self.track_paths:self.step_track(1)
         elif action=='next':self.step_track(1)
         elif action=='previous':self.step_track(-1)
         elif action=='stop':self.stop_track()
@@ -182,7 +197,7 @@ class App(ctk.CTk):
     def update_media(self,seeked=None):
         if not self.media:return
         try:
-            from mpris_control import snapshot
+            from tray_control import media_snapshot as snapshot
             path=self.playing_path or self.selected or ''
             meta=self.playing_media if self.playing_path else self.selected_media
             p=self.player.player if self.player and self.playing_path else None
@@ -192,7 +207,10 @@ class App(ctk.CTk):
                 if state==self.player.vlc.State.Playing:status='Playing'
                 elif state==self.player.vlc.State.Paused:status='Paused'
                 position=max(0,p.get_time());length=max(0,p.get_length())
-            self.media.update(snapshot(path,str(meta.get('title','')),str(meta.get('artist','')),str(meta.get('album','')),status,position,length,self.volume_value,self.repeat_track,self.shuffle_tracks,bool(self.track_paths)),seeked)
+            state=snapshot(path,str(meta.get('title','')),str(meta.get('artist','')),str(meta.get('album','')),status,position,length,self.volume_value,self.repeat_track,self.shuffle_tracks,bool(self.track_paths))
+            if self.media:
+                state['art_url']=meta.get('art_url','')
+                self.media.update(state,seeked)
         except Exception:pass
     def show_queue_notice(self):
         if self.jobs.warning: messagebox.showwarning('SaturnNix Audio Studio',self.tr(self.jobs.warning),parent=self)
@@ -484,15 +502,13 @@ class App(ctk.CTk):
                 except OSError as exc: self.queue_run.clear(); self.events.put(('log',str(exc))); break
     def close_app(self):
         if self.shutdown.is_set(): return
-        if (self.playing_path or self.selected) and messagebox.askyesno(self.tr('Mini lejátszó'),self.tr('Fusson tovább a mini lejátszó?'),parent=self):
-            if self.mini_player(): self.withdraw()
-            return
         self.exit_app()
     def exit_app(self):
         if self.shutdown.is_set(): return
         if getattr(self,'mini',None) and self.mini.winfo_exists(): self.mini.destroy()
         self.remember_position()
         if self.media:self.media.close()
+        if self.panel_artwork:self.panel_artwork.close();self.panel_artwork=None
         self.shutdown.set(); self.cancel.set(); self.queue_run.set()
         if self.player:
             try: self.player.close()
@@ -623,13 +639,16 @@ class App(ctk.CTk):
         if self.selected: self.select_track(self.selected)
         self.responsive_mode=None;self.after_idle(self.resize_layout)
     def mini_player(self):
+        if self.shutdown.is_set():return False
         if getattr(self,'mini',None) and self.mini.winfo_exists():
-            self.mini.deiconify(); self.mini.lift(); return True
+            self.mini.deiconify(); self.mini.lift(); self.withdraw(); return True
+        if 'Médiakönyvtár' not in self.pages:self.navigate('Médiakönyvtár',self.history)
+        if not self.selected and self.track_paths:self.select_track(self.track_paths[0])
         from mini_player import MiniPlayer
         before=set(self.winfo_children())
         try:
             self.mini=MiniPlayer(self)
-            self.mini.deiconify(); self.mini.lift()
+            self.mini.deiconify(); self.mini.lift(); self.withdraw()
             return True
         except Exception as exc:
             for child in set(self.winfo_children())-before:
@@ -638,13 +657,12 @@ class App(ctk.CTk):
             messagebox.showerror(self.tr('Hiba'),str(exc),parent=self)
             return False
     def restore_main(self):
+        if self.shutdown.is_set():return
         self.deiconify(); self.lift()
         if getattr(self,'mini',None) and self.mini.winfo_exists(): self.mini.destroy()
         self.mini=None
     def close_mini(self):
-        if self.state()=='withdrawn': self.exit_app()
-        elif getattr(self,'mini',None) and self.mini.winfo_exists():
-            self.mini.destroy(); self.mini=None
+        self.exit_app()
     def spectrum_tick(self):
         if self.shutdown.is_set(): return
         from visualizer import FPS, BLOCK_SECONDS, smooth_bands, display_time
@@ -714,6 +732,12 @@ class App(ctk.CTk):
         from track_metadata import read_track
         self.selected=path; m=read_track(path)
         self.selected_media={k:m.get(k,'') for k in ('title','artist','album')}
+        if sys.platform.startswith('linux'):
+            try:
+                from panel_artwork import PanelArtwork
+                if self.panel_artwork is None:self.panel_artwork=PanelArtwork()
+                self.selected_media['art_url']=self.panel_artwork.create(m.get('art'))
+            except (OSError,ValueError):pass
         if not hasattr(self,'track_label') or not self.track_label.winfo_exists(): return
         self.track_label.configure(text=m['title']); self.artist_label.configure(text=m['artist']); self.album_label.configure(text=m['album']); self.format_label.configure(text=m['format'])
         self.vinyl_path=path; self.set_vinyl(m['art'])

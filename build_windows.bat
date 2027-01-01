@@ -16,4 +16,4 @@ if not defined ISCC (
   exit /b 1
 )
 "%ISCC%" setup_windows.iss || exit /b 1
-echo Windows installer: dist\SaturnNix-Setup-4.1.0.exe
+echo Windows installer: dist\SaturnNix-Setup-4.1.3.exe

@@ -11,8 +11,7 @@ NO_TRACK='/org/mpris/MediaPlayer2/TrackList/NoTrack'
 def track_id(path):
     return '/org/saturnix/track/'+hashlib.sha256(path.encode('utf-8')).hexdigest() if path else NO_TRACK
 
-def snapshot(path='',title='',artist='',album='',status='Stopped',position=0,length=0,volume=100,repeat=False,shuffle=False,has_next=False):
-    return {'path':path,'title':title,'artist':artist,'album':album,'status':status,'position':max(0,int(position))*1000,'length':max(0,int(length))*1000,'volume':max(0,min(100,volume))/100,'repeat':bool(repeat),'shuffle':bool(shuffle),'has_next':bool(has_next)}
+from tray_control import media_snapshot as snapshot
 
 class RootInterface(ServiceInterface):
     def __init__(self,command):
@@ -83,6 +82,8 @@ class PlayerInterface(ServiceInterface):
         m={'mpris:trackid':Variant('o',track_id(s['path']))}
         if s['path']:
             m.update({'xesam:title':Variant('s',s['title']),'xesam:artist':Variant('as',[s['artist']] if s['artist'] else []),'xesam:album':Variant('s',s['album']),'mpris:length':Variant('x',s['length'])})
+            uri=s.get('art_url','')
+            if uri.startswith('file:///'):m['mpris:artUrl']=Variant('s',uri)
         return m
     @dbus_property()
     def Volume(self)->'d':return self.state['volume']
@@ -100,7 +101,7 @@ class PlayerInterface(ServiceInterface):
     @dbus_property(access=PropertyAccess.READ)
     def CanGoPrevious(self)->'b':return self.state['has_next']
     @dbus_property(access=PropertyAccess.READ)
-    def CanPlay(self)->'b':return bool(self.state['path'])
+    def CanPlay(self)->'b':return bool(self.state['path'] or self.state['has_next'])
     @dbus_property(access=PropertyAccess.READ)
     def CanPause(self)->'b':return self.state['status'] in ('Playing','Paused')
     @dbus_property(access=PropertyAccess.READ)

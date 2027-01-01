@@ -26,7 +26,7 @@ class ControlCenter:
         card=self.card('Rendszerinformációk')
         try: osname=platform.freedesktop_os_release().get('PRETTY_NAME',platform.system())
         except (OSError,AttributeError): osname=platform.system()
-        for key,value in [('Operációs rendszer',osname),('Architektúra',platform.machine()),('Alkalmazás','SaturnNix Audio Studio'),('Verzió','4.1.0'),('Kiadás','Free Edition'),('Fejlesztő','Szaturnusz')]:
+        for key,value in [('Operációs rendszer',osname),('Architektúra',platform.machine()),('Alkalmazás','SaturnNix Audio Studio'),('Verzió','4.1.3'),('Kiadás','Free Edition'),('Fejlesztő','Szaturnusz')]:
             row=ctk.CTkFrame(card,fg_color='transparent'); row.pack(fill='x',padx=14,pady=3); self.label(row,key).pack(side='left'); ctk.CTkLabel(row,text=value).pack(side='right')
         card=self.card('Motorok és függőségek'); filters=ctk.CTkFrame(card,fg_color='transparent'); filters.pack(fill='x',padx=12)
         for key,kind in [('Összes','all'),('Hangmotorok','audio'),('Könyvtárak','lib')]: self.button(filters,key,lambda k=kind:self.filter(k)).pack(side='left',expand=True,fill='x',padx=3)

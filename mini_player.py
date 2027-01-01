@@ -11,8 +11,10 @@ class MiniPlayer(ctk.CTkToplevel):
     def __init__(self, app):
         super().__init__(app)
         self.withdraw()
+        if app.test_mode:self.attributes('-alpha',0.0)
         self.app=app; self.title('SaturnNix • '+app.tr('Mini lejátszó')); self.geometry('440x420'); self.resizable(False,False)
         self.protocol('WM_DELETE_WINDOW',app.close_mini)
+        if getattr(app,'app_icon',None):self.iconphoto(False,app.app_icon)
         self.configure(fg_color=('#f4f6fb','#131925'))
         self.path=None; self.angle=0; self.image=None; self.base=record(size=150); self.drag=False
         head=ctk.CTkFrame(self,fg_color='transparent'); head.pack(fill='x',padx=14,pady=(8,4))
@@ -35,7 +37,7 @@ class MiniPlayer(ctk.CTkToplevel):
         self.elapsed=ctk.CTkLabel(times,text='0:00',height=16); self.elapsed.pack(side='left'); self.duration=ctk.CTkLabel(times,text='0:00',height=16); self.duration.pack(side='right')
         controls=ctk.CTkFrame(self,fg_color='transparent'); controls.pack(pady=2)
         self.buttons={}
-        for icon,fn in [('shuffle',lambda:self.mode('shuffle_tracks')),('previous',lambda:app.step_track(-1)),('play',app.toggle_play),('next',lambda:app.step_track(1)),('repeat',lambda:self.mode('repeat_track'))]:
+        for icon,fn in [('shuffle',lambda:self.mode('shuffle_tracks')),('previous',lambda:app.step_track(-1)),('play',lambda:app.media_action('toggle',None)),('next',lambda:app.step_track(1)),('repeat',lambda:self.mode('repeat_track'))]:
             primary=icon=='play'; b=ctk.CTkButton(controls,text='',image=app.assets.icon(icon,28 if primary else 22),width=54 if primary else 38,height=54 if primary else 38,corner_radius=27 if primary else 19,fg_color='#4268c5' if primary else 'transparent',hover_color='#34466a',command=lambda f=fn:app.action(f)); b.pack(side='left',padx=5); self.buttons[icon]=b
         opts=ctk.CTkFrame(self,fg_color='transparent'); opts.pack(fill='x',padx=14)
         for icon,fn in [('stop',app.stop_track),('volume',app.toggle_mute)]: ctk.CTkButton(opts,text='',image=app.assets.icon(icon,18),width=30,fg_color='transparent',command=fn).pack(side='left')
@@ -59,7 +61,7 @@ class MiniPlayer(ctk.CTkToplevel):
     def tick(self):
         a=self.app
         if a.shutdown.is_set(): return
-        if self.state()=='iconic': self.clock_sample=None; self.timer=self.after(250,self.tick); return
+        if self.state()!='normal': self.clock_sample=None; self.timer=self.after(250,self.tick); return
         now=time.monotonic()
         path=a.playing_path or a.selected; p=a.player.player if a.player else None; active=bool(p and a.playing_path and p.is_playing())
         if path!=self.path or self.image is None:

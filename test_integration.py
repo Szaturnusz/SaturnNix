@@ -23,8 +23,13 @@ class ReleaseTests(unittest.TestCase):
         with patch('release_check.urllib.request.urlopen') as mock:
             response=mock.return_value.__enter__.return_value
             response.geturl.return_value=release_check.URL
-            response.read.return_value=b'{"tag_name":"v4.1.1"}'
-            self.assertEqual(release_check.check(),'4.1.1')
+            from packaging.version import Version
+            current=Version(release_check.CURRENT)
+            newer=f'{current.major}.{current.minor}.{current.micro+1}'
+            response.read.return_value=json.dumps({'tag_name':'v'+newer}).encode()
+            self.assertEqual(release_check.check(),newer)
+            response.read.return_value=json.dumps({'tag_name':'v'+release_check.CURRENT}).encode()
+            self.assertIsNone(release_check.check())
             response.geturl.return_value='https://example.com'
             with self.assertRaises(ValueError): release_check.check()
             response.geturl.return_value=release_check.URL
