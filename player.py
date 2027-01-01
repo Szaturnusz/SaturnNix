@@ -15,12 +15,30 @@ def safe_preamp(values, preamp):
 class Player:
     def __init__(self):
         import vlc
-        self.vlc=vlc; self.instance=vlc.Instance('--no-video'); self.player=self.instance.media_player_new(); self.eq=vlc.AudioEqualizer(); self.eq_enabled=True; self.eq_values=[0.0]*10; self.eq_preamp=0.0
+        self.vlc=vlc; self.instance=vlc.Instance('--no-video'); self.player=self.instance.media_player_new(); self.eq=vlc.AudioEqualizer(); self.eq_enabled=True; self.eq_values=[0.0]*10; self.eq_preamp=0.0; self.prepared_path=None; self.prepared_media=None
+    def discard_prepared(self):
+        if self.prepared_media is not None:
+            try:self.prepared_media.release()
+            except Exception:pass
+        self.prepared_path=None;self.prepared_media=None
+    def prepare(self,path):
+        path=str(path)
+        if self.prepared_path==path:return
+        self.discard_prepared();self.prepared_media=self.instance.media_new_path(path);self.prepared_path=path
+        try:self.prepared_media.parse_with_options(self.vlc.MediaParseFlag.local,1000)
+        except Exception:pass
     def play(self,path):
-        self.player.set_media(self.instance.media_new_path(str(path)))
-        self._apply_eq(); self.player.play()
+        path=str(path)
+        if self.prepared_path==path and self.prepared_media is not None:
+            media=self.prepared_media;self.prepared_media=None;self.prepared_path=None
+        else:
+            self.discard_prepared();media=self.instance.media_new_path(path)
+        try:
+            self.player.set_media(media);self._apply_eq()
+            if self.player.play()==-1:raise RuntimeError('A VLC nem tudta elindítani a zeneszámot.')
+        finally:media.release()
     def pause(self): self.player.pause()
-    def stop(self): self.player.stop()
+    def stop(self): self.discard_prepared(); self.player.stop()
     def volume(self,value): self.player.audio_set_volume(int(value))
     def _apply_eq(self):
         # A neutral EQ must use the exact same signal path as disabled EQ.
@@ -37,3 +55,14 @@ class Player:
         self._apply_eq()
     def close(self):
         self.stop(); self.player.release(); self.eq.release(); self.instance.release()
+
+
+def choose_track(paths,current,delta,shuffle=False):
+    """Avoid immediately repeating the current track when shuffling."""
+    import random
+    paths=list(paths)
+    if not paths: return None
+    if shuffle:
+        return random.choice([path for path in paths if path!=current] or paths)
+    index=paths.index(current) if current in paths else (-1 if delta>0 else 0)
+    return paths[(index+delta)%len(paths)]

@@ -51,7 +51,8 @@ class MiniPlayer(ctk.CTkToplevel):
     def line(self): ctk.CTkFrame(self,height=1,fg_color=('#cbd5e1','#344155')).pack(fill='x',padx=14,pady=4)
     def start_move(self,e): self.offset=(e.x_root-self.winfo_x(),e.y_root-self.winfo_y())
     def move(self,e): self.geometry(f'+{e.x_root-self.offset[0]}+{e.y_root-self.offset[1]}')
-    def mode(self,attr): setattr(self.app,attr,not getattr(self.app,attr))
+    def mode(self,attr):
+        value=not getattr(self.app,attr); setattr(self.app,attr,value); self.app.config[attr]=value
     def changed(self,key,value,apply):
         if self.display_cache.get(key)!=value:
             self.display_cache[key]=value; apply(value)

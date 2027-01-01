@@ -5,10 +5,10 @@ root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
 pkg="$root/pkg"
 mkdir -p "$pkg/DEBIAN" "$pkg/opt/saturnix-audio" "$pkg/usr/bin" "$pkg/usr/share/applications" dist
-cp settings_center.py control_center.py modern_picker.py mini_player.py main.py engine.py player.py settings.py covers.py recognition.py diagnostics.py update_engine.py localization.py release_check.py track_metadata.py studio_assets.py metadata_writer.py visualizer.py vinyl.py app_icon.png requirements.txt "$pkg/opt/saturnix-audio/"
+cp settings_center.py control_center.py modern_picker.py mini_player.py main.py engine.py job_queue.py diagnostics_helpers.py mpris_control.py player.py settings.py covers.py recognition.py diagnostics.py update_engine.py localization.py release_check.py track_metadata.py studio_assets.py metadata_writer.py library_tools.py visualizer.py vinyl.py app_icon.png requirements.txt "$pkg/opt/saturnix-audio/"
 cat > "$pkg/DEBIAN/control" <<CONTROL
 Package: saturnix-audio
-Version: 4.0.3
+Version: 4.1.0
 Architecture: all
 Conflicts: ytdownmp3
 Replaces: ytdownmp3
@@ -66,4 +66,4 @@ if command -v update-desktop-database >/dev/null 2>&1; then
 fi
 POST
 chmod 755 "$pkg/DEBIAN/postinst"
-dpkg-deb --root-owner-group --build "$pkg" dist/saturnix-audio_4.0.3_all.deb
+dpkg-deb --root-owner-group --build "$pkg" dist/saturnix-audio_4.1.0_all.deb

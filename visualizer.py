@@ -23,7 +23,7 @@ def spectrum(samples, bands=24):
     return [min(1, max(0,(20*math.log10(max(1e-8,max(abs(v) for v in a[lo:max(lo+1,hi)])/n/32768))+75)/75)) for lo,hi in zip(edges,edges[1:])]
 
 def analyze(path, seconds, mode="spectrum"):
-    result=subprocess.run(['ffmpeg','-nostdin','-v','error','-ss',str(max(0,seconds)),'-i',str(path),'-vn','-ac','1','-ar','16000','-t','0.064','-f','s16le','pipe:1'],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=4,check=True)
+    result=subprocess.run(['ffmpeg','-nostdin','-v','error','-threads','1','-filter_threads','1','-ss',str(max(0,seconds)),'-i',str(path),'-vn','-ac','1','-ar','16000','-t','0.064','-f','s16le','pipe:1'],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=4,check=True)
     data=array.array('h'); data.frombytes(result.stdout)
     if sys.byteorder!='little': data.byteswap()
     samples=(list(data)+[0]*1024)[:1024]
@@ -43,7 +43,7 @@ def analyze_block(path, start):
     import numpy as np
     n = 2048
     hop = RATE // FPS
-    raw = subprocess.run(['ffmpeg','-nostdin','-v','error','-ss',str(max(0,start-1)),'-i',str(path),'-ss',str(min(1,start)),'-vn','-ac','1','-ar',str(RATE),'-t',str(BLOCK_SECONDS+n/RATE),'-f','s16le','pipe:1'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=15, check=True).stdout
+    raw = subprocess.run(['ffmpeg','-nostdin','-v','error','-threads','1','-filter_threads','1','-ss',str(max(0,start-1)),'-i',str(path),'-ss',str(min(1,start)),'-vn','-ac','1','-ar',str(RATE),'-t',str(BLOCK_SECONDS+n/RATE),'-f','s16le','pipe:1'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=15, check=True).stdout
     pcm = np.frombuffer(raw, dtype='<i2').astype(np.float32)/32768
     pcm = np.pad(pcm, (0,max(0,BLOCK_SECONDS*RATE+n-len(pcm))))
     frames = np.lib.stride_tricks.sliding_window_view(pcm,n)[::hop][:BLOCK_SECONDS*FPS]
