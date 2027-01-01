@@ -26,7 +26,7 @@ jobs:
       - name: Run tests
         run: python -m unittest discover -v
       - name: Test actual Linux GUI in isolated Xvfb
-        run: xvfb-run -a env SATURNIX_GUI_TEST=1 python -m unittest test_v410_gui -v
+        run: xvfb-run -a env SATURNIX_GUI_TEST=1 python -m unittest test_v410_gui test_v411.MiniTrayGUI -v
       - name: Test Linux MPRIS session integration
         run: dbus-run-session -- env SATURNIX_MPRIS_TEST=1 python -m unittest test_v408.MprisIntegration -v
       - name: Build Linux DEB
